@@ -18,10 +18,13 @@ design/
     │   ├── Gemini_Design_Template.pptx
     │   ├── build_gemini_pptx.py             # 原生 OOXML 生成脚本（支持快速换色与扩页）
     │   └── README.md
-    └── gemini-academic-template/            # 高密度学术 / 技术研报扩展引擎与 20 页实战样张
-        ├── PAI_20_Academic_Gemini_Editorial.pptx
-        ├── gemini_academic_engine.py        # 流式细线网格、自动行高表格与学术组件引擎
+    └── gemini-academic-template/            # 学术高密度 + 原生矢量图解 PPT 引擎（v2.0）
+        ├── gemini_academic_engine.py        # 流式多栏均衡 + 6 类原生矢量图解组件 + 4 类页型引擎
+        ├── Gemini_Diagram_Archetypes_Showcase.pptx  # 9 页全页型与全图解组件样张
+        ├── build_archetype_showcase.py
+        ├── PAI_20_Academic_Gemini_Editorial.pptx    # 20 页高密度学术实战样张
         ├── build_pai_20_demo.py
+        ├── PROMPT_GUIDE.md                  # 选型规则、配色纪律、出处规范与 AI Prompt 模板
         └── README.md
 ```
 
@@ -33,7 +36,7 @@ design/
 | **Design Tokens** | iOS Liquid Glass | 方向性对角镜面高光、同心圆角公式、HelveticaNeue 光学字距 | [ios-liquid-glass.md](tokens/ios-liquid-glass.md) |
 | **iOS Widget** | Calendar + Weather + Reminders | 浅/深色自动适配、分区精准点击、日历与提醒混排、液态玻璃边缘 | [calendar-weather-reminders/](ios-widgets/calendar-weather-reminders/) |
 | **Presentation** | Gemini Editorial PPT Template | 12 页原生矢量 `.pptx`、纯白内容页、无多余图标装饰、代码可再生 | [gemini-editorial-template/](presentations/gemini-editorial-template/) |
-| **Presentation** | Gemini Academic Reference Engine | 保留 Google Editorial 2026 视觉语言，扩展细线网格与流式布局，承载 900–1,400+ 字/页 | [gemini-academic-template/](presentations/gemini-academic-template/) |
+| **Presentation** | Gemini Academic & Diagram Engine (v2.0) | 4 类页型（拓扑封面/图解/高密度/对外布道）+ 6 类原生 OOXML 矢量图解组件 + 严格配色与出处规范 | [gemini-academic-template/](presentations/gemini-academic-template/) |
 
 ## 后续扩展约定
 
