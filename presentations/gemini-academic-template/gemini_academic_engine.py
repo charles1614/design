@@ -45,7 +45,8 @@ SKY_ACCENT_GRAD = (0, [(0, "1A73E8"), (55, "4285F4"), (100, "67B7FF")])
 SPARKLE_SKY = (135, [(0, "5BB2FF"), (50, "1A73E8"), (100, "5B6DF8")])
 SPARKLE_4C = (135, [(0, "4285F4"), (42, "34A853"), (72, "FBBC04"), (100, "EA4335")])
 
-# Ink & Semantic Palette
+# Ink & Semantic Palette (Strict Editorial Discipline)
+# 墨色标题 / 深灰正文 / 浅灰次要；渐变仅封面关键词与关键数字；玫瑰红仅故障与风险点
 INK_PRIMARY = "1F242A"
 INK_BODY = "2B333C"
 INK_MUTED = "54606E"
@@ -55,10 +56,28 @@ BLUE_DEEP = "174EA6"
 BLUE_KICKER = "1E5BB8"
 GREEN_POS = "137333"
 GREEN_BG = "E6F4EA"
-CORAL_ALERT = "C5221F"
-CORAL_BAR = "D93025"
+
+# Editorial Rose Red — reserved strictly for fault / risk / bottleneck highlights
+ROSE_ALERT = "C8374D"
+ROSE_BG = "FDF1F3"
+ROSE_BORDER = "E8A4AF"
+ROSE_SOFT = "F8D7DD"
+
+# Backwards-compatible aliases
+CORAL_ALERT = ROSE_ALERT
+CORAL_BAR = ROSE_ALERT
 AMBER_WARN = "B06000"
 AMBER_BG = "FEF7E0"
+
+# Brand Text Gradient — reserved strictly for cover keywords & key hero numbers
+TEXT_GRAD_BRAND = (0, [(0, "174EA6"), (52, "1A73E8"), (100, "5B6DF8")])
+
+# Diagram Neutral Surfaces & Monochrome Data Scale
+SURFACE_BAND = "F6F7F9"
+SURFACE_BAND_ALT = "FAFBFC"
+BORDER_SUBTLE = "D8DEE6"
+BORDER_MID = "BCC6D4"
+DONUT_MONOCHROME = ["1F242A", "4A5564", "7E8B9B", "B5C0CE", "DCE2EA"]
 
 # Hairlines
 RULE_HEADER = "D0DFF0"
@@ -176,7 +195,7 @@ class SlideBuilder:
             )
         return f'<a:solidFill><a:srgbClr val="{fill}"/></a:solidFill>'
 
-    def _line_xml(self, line_color=None, line_pt=1.0, line_alpha=None):
+    def _line_xml(self, line_color=None, line_pt=1.0, line_alpha=None, dash=None, head_arrow=False, tail_arrow=False):
         if not line_color:
             return "<a:ln><a:noFill/></a:ln>"
         w = int(line_pt * 12700)
@@ -184,12 +203,15 @@ class SlideBuilder:
             clr = f'<a:srgbClr val="{line_color}"><a:alpha val="{int(line_alpha * 1000)}"/></a:srgbClr>'
         else:
             clr = f'<a:srgbClr val="{line_color}"/>'
-        return f'<a:ln w="{w}"><a:solidFill>{clr}</a:solidFill></a:ln>'
+        dash_xml = f'<a:prstDash val="{dash}"/>' if dash else ""
+        head_xml = '<a:headEnd type="triangle" w="med" len="med"/>' if head_arrow else ""
+        tail_xml = '<a:tailEnd type="triangle" w="med" len="med"/>' if tail_arrow else ""
+        return f'<a:ln w="{w}"><a:solidFill>{clr}</a:solidFill>{dash_xml}{head_xml}{tail_xml}</a:ln>'
 
     def add_rect(
         self, x, y, w, h, *,
         fill=None, fill_alpha=None, gradient=None,
-        line_color=None, line_pt=1.0, line_alpha=None,
+        line_color=None, line_pt=1.0, line_alpha=None, dash=None,
         radius=None, shadow=False, name="Shape"
     ):
         sid = self._id()
@@ -213,7 +235,7 @@ class SlideBuilder:
             f'<a:xfrm><a:off x="{in_emu(x)}" y="{in_emu(y)}"/><a:ext cx="{in_emu(w)}" cy="{in_emu(h)}"/></a:xfrm>'
             f'{prst}'
             f'{self._fill_xml(fill, fill_alpha, gradient)}'
-            f'{self._line_xml(line_color, line_pt, line_alpha)}'
+            f'{self._line_xml(line_color, line_pt, line_alpha, dash=dash)}'
             f'{eff}'
             f'</p:spPr>'
             f'<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>'
@@ -227,7 +249,7 @@ class SlideBuilder:
     def add_vline(self, x, y, h, color=RULE_HEADER, pt=0.9, name="VLine"):
         self.add_rect(x, y, max(0.011, pt / 72.0), h, fill=color, name=name)
 
-    def add_oval(self, x, y, w, h, *, fill=None, fill_alpha=None, gradient=None, line_color=None, line_pt=1.0, name="Oval"):
+    def add_oval(self, x, y, w, h, *, fill=None, fill_alpha=None, gradient=None, line_color=None, line_pt=1.0, line_alpha=None, dash=None, name="Oval"):
         sid = self._id()
         xml = (
             f'<p:sp>'
@@ -236,9 +258,131 @@ class SlideBuilder:
             f'<a:xfrm><a:off x="{in_emu(x)}" y="{in_emu(y)}"/><a:ext cx="{in_emu(w)}" cy="{in_emu(h)}"/></a:xfrm>'
             f'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>'
             f'{self._fill_xml(fill, fill_alpha, gradient)}'
+            f'{self._line_xml(line_color, line_pt, line_alpha, dash=dash)}'
+            f'</p:spPr>'
+            f'<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>'
+            f'</p:sp>'
+        )
+        self.shapes.append(xml)
+
+    def add_arrow(
+        self, x1, y1, x2, y2, *,
+        color=INK_MUTED, pt=1.15, dash=None,
+        start_arrow=False, end_arrow=True,
+        label=None, label_pos=0.5, label_dx=0.0, label_dy=0.0,
+        label_w=None, label_bg=WHITE, label_size=8.6,
+        label_color=None, label_bold=False, name="Arrow"
+    ):
+        """
+        Native OOXML vector connector (<p:cxnSp>) supporting horizontal, vertical, and diagonal arrows,
+        dashed control-plane strokes, bidirectional heads, and crisp inline labels.
+        """
+        sid = self._id()
+        rx = min(x1, x2)
+        ry = min(y1, y2)
+        rw = max(0.001, abs(x2 - x1))
+        rh = max(0.001, abs(y2 - y1))
+        flip_h = ' flipH="1"' if x2 < x1 else ""
+        flip_v = ' flipV="1"' if y2 < y1 else ""
+        xml = (
+            f'<p:cxnSp>'
+            f'<p:nvCxnSpPr><p:cNvPr id="{sid}" name="{escape(name)}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
+            f'<p:spPr>'
+            f'<a:xfrm{flip_h}{flip_v}><a:off x="{in_emu(rx)}" y="{in_emu(ry)}"/><a:ext cx="{in_emu(rw)}" cy="{in_emu(rh)}"/></a:xfrm>'
+            f'<a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
+            f'{self._line_xml(color, pt, dash=dash, head_arrow=start_arrow, tail_arrow=end_arrow)}'
+            f'</p:spPr>'
+            f'</p:cxnSp>'
+        )
+        self.shapes.append(xml)
+
+        if label:
+            lx = x1 + (x2 - x1) * label_pos + label_dx
+            ly = y1 + (y2 - y1) * label_pos + label_dy
+            lw = label_w if label_w is not None else max(0.55, sum(_char_width_em(c) for c in str(label)) * (label_size / 72.0) * 1.18 + 0.16)
+            lh = max(0.20, (label_size * 1.35) / 72.0 + 0.04)
+            self.add_text(
+                lx - lw / 2.0, ly - lh / 2.0, lw, lh, label,
+                size=label_size, color=label_color or color, bold=label_bold,
+                align="ctr", valign="ctr", fill=label_bg, radius=50000 if label_bg else None,
+                pad_lr=0.04, pad_tb=0.01, name=f"ArrowLabel: {label}"
+            )
+
+    def add_ring_arc(self, cx, cy, r_outer, r_inner, start_deg, end_deg, *, fill, line_color=WHITE, line_pt=1.4, name="RingArc"):
+        """
+        100% native OOXML cubic-Bezier annular sector (<a:custGeom>) for razor-sharp donut segments
+        across PowerPoint, Keynote, WPS, and Google Slides with zero rasterization.
+        Angles in degrees: -90 = 12 o'clock, increasing clockwise.
+        """
+        span = end_deg - start_deg
+        if span <= 0.1:
+            return
+        if span >= 359.9:
+            span = 359.8
+            end_deg = start_deg + span
+
+        # Coordinate space [0..10000] mapped over bounding square [cx-r_outer, cy-r_outer, 2*r_outer]
+        S = 10000.0
+        half = S / 2.0
+        scale_r = half / r_outer
+        ro = half
+        ri = r_inner * scale_r
+
+        def _pt(rad, angle_rad):
+            px = half + rad * math.cos(angle_rad)
+            py = half + rad * math.sin(angle_rad)
+            return (int(round(px)), int(round(py)))
+
+        def _arc_beziers(rad, a0_deg, a1_deg):
+            total = a1_deg - a0_deg
+            n_seg = max(1, int(math.ceil(abs(total) / 80.0)))
+            step = total / n_seg
+            cmds = []
+            for k in range(n_seg):
+                t0 = math.radians(a0_deg + k * step)
+                t1 = math.radians(a0_deg + (k + 1) * step)
+                dt = t1 - t0
+                alpha = (4.0 / 3.0) * math.tan(dt / 4.0)
+                x0, y0 = half + rad * math.cos(t0), half + rad * math.sin(t0)
+                x3, y3 = half + rad * math.cos(t1), half + rad * math.sin(t1)
+                c1x = int(round(x0 - alpha * rad * math.sin(t0)))
+                c1y = int(round(y0 + alpha * rad * math.cos(t0)))
+                c2x = int(round(x3 + alpha * rad * math.sin(t1)))
+                c2y = int(round(y3 - alpha * rad * math.cos(t1)))
+                p3x, p3y = int(round(x3)), int(round(y3))
+                cmds.append(
+                    f'<a:cubicBezTo><a:pt x="{c1x}" y="{c1y}"/><a:pt x="{c2x}" y="{c2y}"/><a:pt x="{p3x}" y="{p3y}"/></a:cubicBezTo>'
+                )
+            return "".join(cmds)
+
+        sx, sy = _pt(ro, math.radians(start_deg))
+        ie_x, ie_y = _pt(ri, math.radians(end_deg))
+        outer_bez = _arc_beziers(ro, start_deg, end_deg)
+        inner_bez = _arc_beziers(ri, end_deg, start_deg)
+
+        path_xml = (
+            f'<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/>'
+            f'<a:rect l="l" t="t" r="r" b="b"/>'
+            f'<a:pathLst><a:path w="{int(S)}" h="{int(S)}">'
+            f'<a:moveTo><a:pt x="{sx}" y="{sy}"/></a:moveTo>'
+            f'{outer_bez}'
+            f'<a:lnTo><a:pt x="{ie_x}" y="{ie_y}"/></a:lnTo>'
+            f'{inner_bez}'
+            f'<a:close/></a:path></a:pathLst></a:custGeom>'
+        )
+        sid = self._id()
+        bx, by = cx - r_outer, cy - r_outer
+        bw = 2.0 * r_outer
+        xml = (
+            f'<p:sp>'
+            f'<p:nvSpPr><p:cNvPr id="{sid}" name="{escape(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+            f'<p:spPr>'
+            f'<a:xfrm><a:off x="{in_emu(bx)}" y="{in_emu(by)}"/><a:ext cx="{in_emu(bw)}" cy="{in_emu(bw)}"/></a:xfrm>'
+            f'{path_xml}'
+            f'{self._fill_xml(fill=fill)}'
             f'{self._line_xml(line_color, line_pt)}'
             f'</p:spPr>'
-            f'<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>'
+            f'<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>'
             f'</p:sp>'
         )
         self.shapes.append(xml)
@@ -278,16 +422,17 @@ class SlideBuilder:
 
     def add_text(
         self, x, y, w, h, text, *,
-        size=11.0, color=INK_PRIMARY, bold=False, italic=False, align="l", valign="t",
+        size=11.0, color=INK_PRIMARY, text_gradient=None, bold=False, italic=False, align="l", valign="t",
         line_spacing=1.24, space_after=0, font="Helvetica Neue", ea_font="PingFang SC",
         fill=None, fill_alpha=None, gradient=None, radius=None,
-        line_color=None, line_pt=1.0, pad_lr=0.015, pad_tb=0.008, name="Text"
+        line_color=None, line_pt=1.0, dash=None, pad_lr=0.015, pad_tb=0.008, name="Text"
     ):
         """
         Supports:
           - str (split on '\n')
           - list of paragraph dicts: {"text": ..., "runs": [...], "size": ..., "color": ..., "bold": ..., "align": ...}
-          Each run in "runs" is a dict: {"text": str, "size"?, "color"?, "bold"?, "italic"?, "font"?, "baseline"?}
+          Each run in "runs" is a dict: {"text": str, "size"?, "color"?, "gradient"?, "bold"?, "italic"?, "font"?, "baseline"?}
+          Use `text_gradient=TEXT_GRAD_BRAND` (or run-level `"gradient": TEXT_GRAD_BRAND`) strictly for cover keywords and hero key numbers.
         """
         sid = self._id()
         if radius is not None:
@@ -309,6 +454,7 @@ class SlideBuilder:
                         "text": para.get("text", ""),
                         "size": para.get("size", size),
                         "color": para.get("color", color),
+                        "gradient": para.get("gradient", text_gradient),
                         "bold": para.get("bold", bold),
                         "italic": para.get("italic", italic),
                         "font": para.get("font", font),
@@ -316,7 +462,7 @@ class SlideBuilder:
                     }]
             else:
                 p_align, p_after, p_ls = align, space_after, line_spacing
-                runs = [{"text": str(para), "size": size, "color": color, "bold": bold, "italic": italic, "font": font, "ea_font": ea_font}]
+                runs = [{"text": str(para), "size": size, "color": color, "gradient": text_gradient, "bold": bold, "italic": italic, "font": font, "ea_font": ea_font}]
 
             spc_pct = int(p_ls * 100000)
             spc_aft = f'<a:spcAft><a:spcPts val="{int(p_after * 100)}"/></a:spcAft>' if p_after else ""
@@ -324,15 +470,17 @@ class SlideBuilder:
             for r in runs:
                 r_sz = int(r.get("size", size) * 100)
                 r_col = r.get("color", color)
+                r_grad = r.get("gradient", None)
                 b_attr = ' b="1"' if r.get("bold", bold) else ""
                 i_attr = ' i="1"' if r.get("italic", italic) else ""
                 bl_attr = f' baseline="{int(r["baseline"])}"' if "baseline" in r else ""
                 r_font = r.get("font", font)
                 r_ea = r.get("ea_font", ea_font)
+                fill_tag = self._fill_xml(gradient=r_grad) if r_grad else f'<a:solidFill><a:srgbClr val="{r_col}"/></a:solidFill>'
                 r_xmls.append(
                     f'<a:r>'
                     f'<a:rPr lang="zh-CN" altLang="en-US" sz="{r_sz}"{b_attr}{i_attr}{bl_attr} dirty="0">'
-                    f'<a:solidFill><a:srgbClr val="{r_col}"/></a:solidFill>'
+                    f'{fill_tag}'
                     f'<a:latin typeface="{escape(r_font)}"/>'
                     f'<a:ea typeface="{escape(r_ea)}"/>'
                     f'</a:rPr>'
@@ -353,7 +501,7 @@ class SlideBuilder:
             f'<a:xfrm><a:off x="{in_emu(x)}" y="{in_emu(y)}"/><a:ext cx="{in_emu(w)}" cy="{in_emu(h)}"/></a:xfrm>'
             f'{prst}'
             f'{self._fill_xml(fill, fill_alpha, gradient)}'
-            f'{self._line_xml(line_color, line_pt)}'
+            f'{self._line_xml(line_color, line_pt, dash=dash)}'
             f'</p:spPr>'
             f'<p:txBody>'
             f'<a:bodyPr wrap="square" lIns="{l_ins}" tIns="{t_ins}" rIns="{l_ins}" bIns="{t_ins}" anchor="{valign}"/>'
@@ -364,42 +512,60 @@ class SlideBuilder:
         )
         self.shapes.append(xml)
 
-    def add_pill(self, x, y, w, h, label, *, fill=GRAY_SURFACE, gradient=None, color=INK_PRIMARY, size=9.5, bold=False, line_color=None):
+    def add_pill(self, x, y, w, h, label, *, fill=GRAY_SURFACE, gradient=None, color=INK_PRIMARY, size=9.5, bold=False, line_color=None, dash=None):
         self.add_text(
             x, y, w, h, label,
             size=size, color=color, bold=bold, align="ctr", valign="ctr",
-            fill=fill, gradient=gradient, line_color=line_color, line_pt=0.75,
+            fill=fill, gradient=gradient, line_color=line_color, line_pt=0.75, dash=dash,
             radius=50000, pad_lr=0.05, pad_tb=0.01, name=f"Pill: {label}"
         )
+
+    def add_provenance_tag(self, x, y, tier, *, detail=None, size=8.6):
+        """
+        Standardized citation provenance badge (同行评审 / 厂商自报 / 预印本 / 推算).
+        Uses strictly restrained monochrome hairlines (never saturated badges).
+        Returns badge width in inches.
+        """
+        presets = {
+            "peer": ("同行评审", SURFACE_BAND, BORDER_MID, INK_PRIMARY, None),
+            "preprint": ("预印本", WHITE, BORDER_MID, INK_MUTED, None),
+            "vendor": ("厂商自报", WHITE, BORDER_SUBTLE, INK_MUTED, "dash"),
+            "inferred": ("推算", WHITE, BORDER_SUBTLE, INK_SUBTLE, "dot"),
+        }
+        base_lbl, bg, bdr, col, dsh = presets.get(tier, (str(tier), SURFACE_BAND, BORDER_SUBTLE, INK_MUTED, None))
+        txt = f"{base_lbl} · {detail}" if detail else base_lbl
+        w = max(0.72, sum(_char_width_em(c) for c in txt) * (size / 72.0) * 1.15 + 0.22)
+        self.add_pill(x, y, w, 0.23, txt, fill=bg, color=col, size=size, bold=(tier == "peer"), line_color=bdr, dash=dsh)
+        return w
 
     def add_action_arrow(self, x, y, size=0.34, *, fill=BLUE_PRIMARY, color=WHITE):
         self.add_oval(x, y, size, size, fill=fill, name="Action Circle")
         self.add_text(x, y, size, size, "→", size=13, color=color, bold=True, align="ctr", valign="ctr", pad_lr=0, pad_tb=0, name="Action Arrow")
 
-    # ==================== Academic High-Density Components ====================
-    def add_academic_chrome(self, kicker, title, note_right, citation, page_num, total=20, deck_short="PAI 容错"):
+    # ==================== Academic & Evangelism Chrome ====================
+    def add_academic_chrome(self, kicker, title, note_right, citation, page_num, total=20, deck_short="PAI 容错", *, top_bar=False):
         """
         Compact Google Editorial 2026 Academic Header & Citation Footer:
-        - Pure crisp white canvas (#FFFFFF)
-        - Compact header ends cleanly at y = 1.26" (body starts at y = 1.44", giving 5.28" usable height!)
-        - Right-aligned caveat/context note sits beside the title (zero extra vertical row!)
-        - Dedicated per-slide academic citation footer at y = 6.94"
+        - Pure crisp white canvas (#FFFFFF), NO colored top bar by default (strict editorial discipline)
+        - Compact header ends cleanly at y = 1.24" (body starts at y = 1.44", giving 5.28" usable height)
+        - Right-aligned caveat/context note sits beside the title (zero extra vertical row)
+        - Dedicated per-slide academic citation footer at y = 6.93"
         """
         self.bg_solid(WHITE)
-        # Subtle top brand bar (2pt ice-to-blue gradient whisper at top edge)
-        self.add_rect(0.0, 0.0, 13.333, 0.045, gradient=SKY_ACCENT_GRAD, name="Top Accent Bar")
+        if top_bar:
+            self.add_rect(0.0, 0.0, 13.333, 0.045, gradient=SKY_ACCENT_GRAD, name="Top Accent Bar")
 
-        # Kicker + Title (left)
-        self.add_text(0.64, 0.34, 7.8, 0.24, kicker, size=10.5, color=BLUE_KICKER, bold=True, pad_lr=0, pad_tb=0, name="Kicker")
-        title_w = 7.90 if note_right else 12.05
-        self.add_text(0.64, 0.62, title_w, 0.52, title, size=21.5, color=INK_PRIMARY, bold=True, line_spacing=1.14, pad_lr=0, pad_tb=0, name="Title")
+        # Kicker + Title (ink primary & muted slate — zero saturated top decoration)
+        self.add_text(0.64, 0.34, 8.2, 0.24, kicker, size=10.2, color=INK_MUTED, bold=True, pad_lr=0, pad_tb=0, name="Kicker")
+        title_w = 8.35 if note_right else 12.05
+        self.add_text(0.64, 0.61, title_w, 0.54, title, size=21.5, color=INK_PRIMARY, bold=True, line_spacing=1.14, pad_lr=0, pad_tb=0, name="Title")
 
         # Context / caveat note (top-right, aligned cleanly)
         if note_right:
-            self.add_text(8.62, 0.52, 4.07, 0.66, note_right, size=9.6, color=INK_MUTED, align="r", valign="b", line_spacing=1.26, pad_lr=0, pad_tb=0, name="Header Note")
+            self.add_text(9.10, 0.52, 3.59, 0.66, note_right, size=9.4, color=INK_MUTED, align="r", valign="b", line_spacing=1.26, pad_lr=0, pad_tb=0, name="Header Note")
 
-        # Crisp Google Editorial divider
-        self.add_hline(0.64, 1.24, 12.05, color=RULE_HEADER, pt=1.0, name="Header Rule")
+        # Crisp monochrome editorial hairline
+        self.add_hline(0.64, 1.24, 12.05, color=BORDER_SUBTLE, pt=0.95, name="Header Rule")
 
         # Footer rule + per-slide citation + page number
         self.add_hline(0.64, 6.86, 12.05, color=RULE_FOOTER, pt=0.75, name="Footer Rule")
@@ -408,33 +574,51 @@ class SlideBuilder:
         self.add_text(11.35, 6.93, 1.34, 0.28, f"{deck_short}  ·  {page_num:02d} / {total:02d}", size=9.2, color=INK_MUTED, bold=True, align="r", valign="t", pad_lr=0, pad_tb=0, name="PageNum")
         self._chrome_count = len(self.shapes)
 
-    def add_formula_banner(self, x, y, w, formula_text, sub_note=None, *, size=15.0, accent=BLUE_PRIMARY):
-        """Crisp #F8F9FA rounded banner with a 3pt Google Blue left bar for equations / core rules."""
+    def add_evangelism_chrome(self, kicker, citation, page_num, total=9, deck_short=""):
+        """
+        Low-density keynote / evangelism slide chrome:
+        - Pure white canvas, zero top bar, zero heavy divider lines
+        - Generous open whitespace so one giant key stat + one hero diagram own the slide
+        """
+        self.bg_solid(WHITE)
+        if kicker:
+            self.add_text(0.72, 0.44, 8.0, 0.24, kicker, size=10.2, color=INK_SUBTLE, bold=True, pad_lr=0, pad_tb=0, name="Keynote Kicker")
+        if citation:
+            self.add_text(0.72, 6.94, 10.2, 0.34, citation, size=9.0, color=INK_SUBTLE, valign="t", pad_lr=0, pad_tb=0, name="Keynote Citation")
+        tag = f"{deck_short}  ·  {page_num:02d} / {total:02d}" if deck_short else f"{page_num:02d} / {total:02d}"
+        self.add_text(11.20, 6.94, 1.42, 0.28, tag, size=9.0, color=INK_SUBTLE, bold=True, align="r", valign="t", pad_lr=0, pad_tb=0, name="Keynote PageNum")
+        self._chrome_count = len(self.shapes)
+
+    def add_formula_banner(self, x, y, w, formula_text, sub_note=None, *, size=15.0, accent=None):
+        """Crisp #F6F7F9 rounded banner with a subtle hairline border (no colored vertical strip)."""
         fh = 0.56 if not sub_note else 0.78
-        self.add_rect(x, y, w, fh, fill=GRAY_SURFACE, radius=14000, name="Formula Bg")
-        self.add_rect(x, y + 0.08, 0.055, fh - 0.16, fill=accent, radius=50000, name="Formula Bar")
+        self.add_rect(x, y, w, fh, fill=SURFACE_BAND, line_color=BORDER_SUBTLE, line_pt=0.85, radius=14000, name="Formula Bg")
         if not sub_note:
-            self.add_text(x + 0.18, y + 0.04, w - 0.28, fh - 0.08, formula_text, size=size, color=INK_PRIMARY, bold=True, valign="ctr", font="DejaVu Sans Mono", pad_lr=0, pad_tb=0, name="Formula")
+            self.add_text(x + 0.18, y + 0.04, w - 0.32, fh - 0.08, formula_text, size=size, color=INK_PRIMARY, bold=True, valign="ctr", font="DejaVu Sans Mono", pad_lr=0, pad_tb=0, name="Formula")
         else:
-            self.add_text(x + 0.18, y + 0.08, w - 0.28, 0.34, formula_text, size=size, color=INK_PRIMARY, bold=True, valign="ctr", font="DejaVu Sans Mono", pad_lr=0, pad_tb=0, name="Formula")
-            self.add_text(x + 0.18, y + 0.44, w - 0.28, 0.26, sub_note, size=9.5, color=INK_MUTED, valign="ctr", pad_lr=0, pad_tb=0, name="Formula Sub")
+            self.add_text(x + 0.18, y + 0.08, w - 0.32, 0.34, formula_text, size=size, color=INK_PRIMARY, bold=True, valign="ctr", font="DejaVu Sans Mono", pad_lr=0, pad_tb=0, name="Formula")
+            self.add_text(x + 0.18, y + 0.44, w - 0.32, 0.26, sub_note, size=9.5, color=INK_MUTED, valign="ctr", pad_lr=0, pad_tb=0, name="Formula Sub")
         return fh
 
-    def add_callout(self, x, y, w, text, *, label=None, style="mint", size=10.5, line_spacing=1.32, h=None):
+    def add_callout(self, x, y, w, text, *, label=None, style="surface", size=10.5, line_spacing=1.32, h=None):
         """
-        Restrained Google Editorial focus callout (Mint-Sky / Lavender / Ice / Coral).
+        Restrained editorial focus callout:
+        - 'surface' / 'gray': clean #F6F7F9 monochrome card with subtle hairline border (default)
+        - 'rose' / 'coral': restrained Rose Red tint — strictly for fault / risk / gap warnings
+        - 'mint' / 'lavender' / 'ice': legacy soft Google Editorial washes
         Rendered as a single editable rounded shape with vertical centering (valign='ctr') so
         top and bottom margins stay perfectly balanced across iOS PingFang SC, macOS, and Windows.
         """
-        grad_map = {
-            "mint": (HOVER_MINT_SKY, BLUE_DEEP),
-            "lavender": (HOVER_LAVENDER, BLUE_DEEP),
-            "ice": (HOVER_ICE, BLUE_DEEP),
-            "coral": (HOVER_CORAL, CORAL_ALERT),
-            "gray": (None, INK_PRIMARY),
+        style_map = {
+            "surface": (SURFACE_BAND, None, BORDER_SUBTLE, INK_PRIMARY),
+            "gray": (GRAY_SURFACE, None, BORDER_SUBTLE, INK_PRIMARY),
+            "rose": (ROSE_BG, None, ROSE_BORDER, ROSE_ALERT),
+            "coral": (ROSE_BG, None, ROSE_BORDER, ROSE_ALERT),
+            "mint": (None, HOVER_MINT_SKY, None, BLUE_DEEP),
+            "lavender": (None, HOVER_LAVENDER, None, BLUE_DEEP),
+            "ice": (None, HOVER_ICE, None, BLUE_DEEP),
         }
-        grad, label_col = grad_map.get(style, (HOVER_MINT_SKY, BLUE_DEEP))
-        fill = GRAY_SURFACE if style == "gray" else None
+        fill, grad, bdr, label_col = style_map.get(style, (SURFACE_BAND, None, BORDER_SUBTLE, INK_PRIMARY))
         pad_x = 0.16
         pad_y = 0.10
         inner_w = w - 2 * pad_x
@@ -462,7 +646,7 @@ class SlideBuilder:
 
         self.add_text(
             x, y, w, box_h, paras,
-            valign="ctr", fill=fill, gradient=grad, radius=14000,
+            valign="ctr", fill=fill, gradient=grad, line_color=bdr, line_pt=0.8, radius=14000,
             pad_lr=pad_x, pad_tb=pad_y, name=f"Callout ({style})"
         )
         return box_h
@@ -472,7 +656,8 @@ class SlideBuilder:
         max_h=None, font_size=10.2, header_size=10.2,
         highlight_rows=None, highlight_row_colors=None, highlight_col=None,
         col_aligns=None, bold_cols=None, col_colors=None,
-        pad_lr=0.055, pad_tb=0.035, line_spacing=1.18, mono_cols=None
+        pad_lr=0.055, pad_tb=0.035, line_spacing=1.18, mono_cols=None,
+        header_rule_color=BLUE_PRIMARY
     ):
         """
         High-density academic native OOXML table with:
@@ -568,7 +753,7 @@ class SlideBuilder:
                 # Top / bottom borders
                 if is_hdr:
                     lnT = f'<a:lnT w="9525"><a:solidFill><a:srgbClr val="{RULE_HEADER}"/></a:solidFill></a:lnT>'
-                    lnB = f'<a:lnB w="15875"><a:solidFill><a:srgbClr val="{BLUE_PRIMARY}"/></a:solidFill></a:lnB>'
+                    lnB = f'<a:lnB w="15875"><a:solidFill><a:srgbClr val="{header_rule_color}"/></a:solidFill></a:lnB>'
                 else:
                     bdr = RULE_STRONG if r_idx == len(rows) - 1 else RULE_LIGHT
                     lnT = '<a:lnT w="0"><a:noFill/></a:lnT>'
@@ -664,6 +849,678 @@ class SlideBuilder:
             self.add_text(cur_x, y + h + 0.06, seg_w + 0.06, 0.46, sub, size=9.2, color=INK_MUTED, align="l", line_spacing=1.22, pad_lr=0, pad_tb=0, name=f"SegSub {idx}")
             cur_x += sw
         return h + 0.54
+
+    @staticmethod
+    def _rad(w, h, r_in=0.14):
+        """Convert desired corner radius in inches to OOXML roundRect adj value (0..50000)."""
+        return min(50000, max(0, int(round((r_in / max(0.05, min(w, h))) * 100000))))
+
+    # ==================== Native OOXML Vector Diagram Components (Zero Bitmaps) ====================
+    def topology_grid(
+        self, x, y, w, h, *,
+        rows=4, cols=8, fault_nodes=None, isolated_nodes=None, highlight_nodes=None,
+        row_labels=None, show_links=True, node_shape="roundRect",
+        title=None, subtitle=None, legend=True, framed=True
+    ):
+        """
+        集群拓扑网格 (Cluster Topology Grid):
+        - Vector node matrix connected by subtle fabric hairlines
+        - Normal nodes: crisp monochrome white + subtle border
+        - Isolated / standby nodes: muted surface + dashed hairline
+        - Fault nodes: restrained Rose Red (ROSE_ALERT) with concentric halo ring & optional callout tag
+        fault_nodes: list/set of (r, c) or dicts {"pos": (r, c), "label": "XID 79"}
+        """
+        if framed:
+            self.add_rect(x, y, w, h, fill=SURFACE_BAND_ALT, line_color=BORDER_SUBTLE, line_pt=0.85, radius=self._rad(w, h, 0.14), name="Topo Frame")
+
+        pad_x = 0.22 if framed else 0.04
+        pad_y = 0.18 if framed else 0.04
+        cur_y = y + pad_y
+        inner_w = w - 2 * pad_x
+
+        if title or subtitle:
+            if title:
+                self.add_text(x + pad_x, cur_y, inner_w * 0.62, 0.24, title, size=10.4, color=INK_PRIMARY, bold=True, pad_lr=0, pad_tb=0, name="Topo Title")
+            if subtitle:
+                self.add_text(x + pad_x + inner_w * 0.60, cur_y, inner_w * 0.40, 0.24, subtitle, size=8.8, color=INK_SUBTLE, align="r", valign="ctr", pad_lr=0, pad_tb=0, name="Topo Sub")
+            cur_y += 0.30
+
+        legend_h = 0.28 if legend else 0.0
+        lbl_w = 0.68 if row_labels else 0.0
+        gx0 = x + pad_x + lbl_w
+        gw = inner_w - lbl_w
+        gh = (y + h - pad_y - legend_h) - cur_y
+
+        # Normalize node status maps
+        fault_map = {}
+        for fn in (fault_nodes or []):
+            if isinstance(fn, dict):
+                fault_map[tuple(fn["pos"])] = fn.get("label", "")
+            elif isinstance(fn, (list, tuple)) and len(fn) == 3:
+                fault_map[(fn[0], fn[1])] = fn[2]
+            else:
+                fault_map[tuple(fn)] = ""
+        iso_set = {tuple(n) for n in (isolated_nodes or [])}
+        hl_set = {tuple(n) for n in (highlight_nodes or [])}
+
+        dx = gw / max(1, cols)
+        dy = gh / max(1, rows)
+        ns = min(dx * 0.56, dy * 0.58, 0.44)
+
+        centers = {}
+        for r in range(rows):
+            cy = cur_y + (r + 0.5) * dy
+            if row_labels and r < len(row_labels):
+                self.add_text(x + pad_x, cy - 0.13, lbl_w - 0.08, 0.26, row_labels[r], size=8.6, color=INK_SUBTLE, bold=True, align="l", valign="ctr", pad_lr=0, pad_tb=0, name=f"TopoRow {r}")
+            for c in range(cols):
+                cx = gx0 + (c + 0.5) * dx
+                centers[(r, c)] = (cx, cy)
+
+        # Subtle fabric links (horizontal row bus + vertical spine links)
+        if show_links:
+            for r in range(rows):
+                x_l = centers[(r, 0)][0]
+                x_r = centers[(r, cols - 1)][0]
+                cy = centers[(r, 0)][1]
+                self.add_hline(x_l, cy - 0.005, x_r - x_l, color="E2E7EE", pt=0.75, name=f"TopoBusH {r}")
+            for c in range(cols):
+                y_t = centers[(0, c)][1]
+                y_b = centers[(rows - 1, c)][1]
+                cx = centers[(0, c)][0]
+                self.add_vline(cx - 0.005, y_t, y_b - y_t, color="ECEFF4", pt=0.65, name=f"TopoBusV {c}")
+
+        # Draw nodes (normal / isolated / highlight first, fault nodes on top)
+        def _draw_node(r, c, fill, bdr, bdr_pt=0.9, dash=None, inner_dot=None):
+            cx, cy = centers[(r, c)]
+            nx, ny = cx - ns / 2.0, cy - ns / 2.0
+            if node_shape == "circle":
+                self.add_oval(nx, ny, ns, ns, fill=fill, line_color=bdr, line_pt=bdr_pt, dash=dash, name=f"Node {r}-{c}")
+            else:
+                self.add_rect(nx, ny, ns, ns, fill=fill, line_color=bdr, line_pt=bdr_pt, dash=dash, radius=24000, name=f"Node {r}-{c}")
+            if inner_dot:
+                ds = ns * 0.24
+                self.add_oval(cx - ds / 2.0, cy - ds / 2.0, ds, ds, fill=inner_dot, name=f"NodeDot {r}-{c}")
+
+        for r in range(rows):
+            for c in range(cols):
+                pos = (r, c)
+                if pos in fault_map:
+                    continue
+                if pos in iso_set:
+                    _draw_node(r, c, SURFACE_BAND, BORDER_MID, bdr_pt=0.95, dash="dash")
+                elif pos in hl_set:
+                    _draw_node(r, c, INK_PRIMARY, INK_PRIMARY, bdr_pt=0.9, inner_dot=WHITE)
+                else:
+                    _draw_node(r, c, WHITE, BORDER_MID, bdr_pt=0.9, inner_dot="D8DEE6")
+
+        # Fault nodes on top with concentric Rose Red halo + optional crisp tag
+        for (r, c), flabel in fault_map.items():
+            if (r, c) not in centers:
+                continue
+            cx, cy = centers[(r, c)]
+            halo_d = ns * 1.62
+            ring_d = ns * 1.28
+            self.add_oval(cx - halo_d / 2.0, cy - halo_d / 2.0, halo_d, halo_d, fill=ROSE_ALERT, fill_alpha=14, name=f"FaultHalo {r}-{c}")
+            self.add_oval(cx - ring_d / 2.0, cy - ring_d / 2.0, ring_d, ring_d, fill=None, line_color=ROSE_ALERT, line_pt=1.0, dash="dash", name=f"FaultRing {r}-{c}")
+            _draw_node(r, c, ROSE_ALERT, ROSE_ALERT, bdr_pt=1.0, inner_dot=WHITE)
+            if flabel:
+                tw = max(0.76, sum(_char_width_em(ch) for ch in flabel) * (8.4 / 72.0) * 1.18 + 0.18)
+                th = 0.22
+                tx = min(max(x + pad_x, cx - tw / 2.0), x + w - pad_x - tw)
+                ty = (cy + ring_d / 2.0 + 0.05) if r == 0 else (cy - ring_d / 2.0 - th - 0.05)
+                self.add_text(
+                    tx, ty, tw, th, flabel,
+                    size=8.4, color=ROSE_ALERT, bold=True, align="ctr", valign="ctr",
+                    fill=ROSE_BG, line_color=ROSE_BORDER, line_pt=0.8, radius=50000,
+                    pad_lr=0.05, pad_tb=0.01, name=f"FaultTag {r}-{c}"
+                )
+
+        # Compact monochrome + rose legend at bottom
+        if legend:
+            ly = y + h - pad_y - 0.20
+            lx = x + pad_x
+            leg_items = [("正常节点", WHITE, BORDER_MID, None)]
+            if hl_set:
+                leg_items.append(("主控 / 活跃节点", INK_PRIMARY, INK_PRIMARY, None))
+            if iso_set:
+                leg_items.append(("隔离 / 备机", SURFACE_BAND, BORDER_MID, "dash"))
+            if fault_map:
+                leg_items.append(("故障点", ROSE_ALERT, ROSE_ALERT, None))
+            for lbl, fcol, bcol, dsh in leg_items:
+                self.add_rect(lx, ly + 0.04, 0.12, 0.12, fill=fcol, line_color=bcol, line_pt=0.9, dash=dsh, radius=24000, name=f"LegDot {lbl}")
+                lw = sum(_char_width_em(ch) for ch in lbl) * (8.6 / 72.0) * 1.15 + 0.14
+                self.add_text(lx + 0.17, ly, lw, 0.20, lbl, size=8.6, color=INK_MUTED, valign="ctr", pad_lr=0, pad_tb=0, name=f"LegTxt {lbl}")
+                lx += 0.17 + lw + 0.16
+        return h
+
+    def layer_diagram(
+        self, x, y, w, h, layers, *,
+        flows=None, label_col_w=1.48, band_gap=0.40
+    ):
+        """
+        分层架构图 (Layered Architecture Diagram):
+        - Horizontal neutral band containers with left layer label + flex-sized module boxes
+        - Bidirectional / unidirectional inter-layer vector arrows labeled with Data Flow / Control Flow
+        layers: list of dicts:
+          {"name": str, "sub"?: str, "tone"?: "surface"|"white",
+           "modules": [{"title": str, "sub"?: str, "tone"?: "default"|"ink"|"rose"|"muted", "flex"?: float}]}
+        flows: list of dicts:
+          {"between": (top_layer_idx, bot_layer_idx), "x_frac": 0..1, "direction": "both"|"down"|"up",
+           "label": str, "style"?: "solid"|"dashed"|"rose"}
+        """
+        n = len(layers)
+        if n == 0:
+            return 0.0
+        band_h = (h - band_gap * (n - 1)) / n
+        mx0 = x + label_col_w + 0.14
+        mw = w - label_col_w - 0.26
+
+        band_ys = []
+        for i, layer in enumerate(layers):
+            by = y + i * (band_h + band_gap)
+            band_ys.append((by, by + band_h))
+            b_fill = WHITE if layer.get("tone") == "white" else SURFACE_BAND
+            self.add_rect(x, by, w, band_h, fill=b_fill, line_color=BORDER_SUBTLE, line_pt=0.85, radius=11000, name=f"LayerBand {i}")
+
+            # Left layer title + subtitle
+            lbl_paras = [{"text": layer["name"], "size": 10.2, "color": INK_PRIMARY, "bold": True, "line_spacing": 1.15}]
+            if layer.get("sub"):
+                lbl_paras.append({"text": layer["sub"], "size": 8.6, "color": INK_SUBTLE, "bold": False, "line_spacing": 1.15})
+            self.add_text(x + 0.14, by + 0.06, label_col_w - 0.22, band_h - 0.12, lbl_paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"LayerLbl {i}")
+            self.add_vline(x + label_col_w, by + 0.12, band_h - 0.24, color=BORDER_SUBTLE, pt=0.75, name=f"LayerSep {i}")
+
+            # Modules inside band
+            mods = layer.get("modules", [])
+            if mods:
+                mod_gap = 0.12
+                total_flex = sum(m.get("flex", 1.0) for m in mods)
+                avail_w = mw - mod_gap * (len(mods) - 1)
+                cx = mx0
+                mod_pad_y = min(0.11, band_h * 0.14)
+                mh = band_h - 2 * mod_pad_y
+                for mi, m in enumerate(mods):
+                    bw = avail_w * (m.get("flex", 1.0) / total_flex)
+                    tone = m.get("tone", "default")
+                    if tone == "ink":
+                        mfill, mbdr, m_dash, t_col, s_col = INK_PRIMARY, INK_PRIMARY, None, WHITE, "CBD5E1"
+                    elif tone == "rose":
+                        mfill, mbdr, m_dash, t_col, s_col = ROSE_BG, ROSE_BORDER, None, ROSE_ALERT, INK_BODY
+                    elif tone == "muted":
+                        mfill, mbdr, m_dash, t_col, s_col = SURFACE_BAND_ALT, BORDER_MID, "dash", INK_MUTED, INK_SUBTLE
+                    else:
+                        mfill, mbdr, m_dash, t_col, s_col = WHITE, BORDER_SUBTLE, None, INK_PRIMARY, INK_MUTED
+
+                    m_paras = [{"text": m["title"], "size": 9.8, "color": t_col, "bold": True, "align": "ctr", "line_spacing": 1.16, "space_after": 1.5 if m.get("sub") else 0}]
+                    if m.get("sub"):
+                        m_paras.append({"text": m["sub"], "size": 8.4, "color": s_col, "bold": False, "align": "ctr", "line_spacing": 1.16})
+                    self.add_text(
+                        cx, by + mod_pad_y, bw, mh, m_paras,
+                        valign="ctr", fill=mfill, line_color=mbdr, line_pt=0.85, dash=m_dash,
+                        radius=10000, pad_lr=0.07, pad_tb=0.04, name=f"Mod {i}-{mi}"
+                    )
+                    cx += bw + mod_gap
+
+        # Inter-layer Data Flow / Control Flow vector arrows
+        for fi, fl in enumerate(flows or []):
+            i_top, i_bot = fl["between"]
+            if i_top >= len(band_ys) or i_bot >= len(band_ys):
+                continue
+            y_t = band_ys[i_top][1] + 0.025
+            y_b = band_ys[i_bot][0] - 0.025
+            fx = mx0 + mw * fl.get("x_frac", 0.5)
+            d = fl.get("direction", "both")
+            st = fl.get("style", "solid")
+            col = ROSE_ALERT if st == "rose" else (INK_MUTED if st == "dashed" else INK_PRIMARY)
+            dsh = "dash" if st == "dashed" else None
+            self.add_arrow(
+                fx, y_t, fx, y_b,
+                color=col, pt=1.2, dash=dsh,
+                start_arrow=(d in ("both", "up")),
+                end_arrow=(d in ("both", "down")),
+                name=f"LayerFlow {fi}"
+            )
+            if fl.get("label"):
+                lbl = fl["label"]
+                ly = (y_t + y_b) / 2.0 - 0.11
+                lw = max(1.10, sum(_char_width_em(c) for c in lbl) * (8.4 / 72.0) * 1.15 + 0.10)
+                side = fl.get("label_side", "right")
+                lx = (fx - lw - 0.08) if side == "left" else (fx + 0.09)
+                algn = "r" if side == "left" else "l"
+                self.add_text(
+                    lx, ly, lw, 0.22, lbl,
+                    size=8.4, color=col, bold=(st == "rose"), align=algn, valign="ctr",
+                    pad_lr=0, pad_tb=0, name=f"LayerFlowLbl {fi}"
+                )
+        return h
+
+    def flow_chain_v(
+        self, x, y, w, h, steps, *,
+        loop_back=None, spine_w=0.52, step_gap=0.28
+    ):
+        """
+        纵向流程链 (Vertical Process Chain: e.g. 检测 → 隔离 → 恢复 → 验证):
+        - Left numbered step spine connected by downward vector arrows
+        - Right structured step cards with optional SLA/timing metric column
+        - Rose Red tone reserved strictly for bottleneck / risk stage
+        - Optional right-side orthogonal dashed feedback return path `loop_back=(from_idx, to_idx, label)`
+        steps: list of dicts {"num": "01", "title": str, "desc": str, "metric"?: str, "metric_sub"?: str,
+                              "transition"?: str, "tone"?: "default"|"ink"|"rose"}
+        """
+        n = len(steps)
+        if n == 0:
+            return 0.0
+        loop_w = 0.86 if loop_back else 0.0
+        card_w = w - spine_w - loop_w
+        sh = (h - step_gap * (n - 1)) / n
+        cx = x + spine_w / 2.0
+        badge_d = min(0.38, sh * 0.50)
+
+        centers_y = []
+        for i, st in enumerate(steps):
+            sy = y + i * (sh + step_gap)
+            cy = sy + sh / 2.0
+            centers_y.append(cy)
+            tone = st.get("tone", "default")
+            if tone == "rose":
+                bfill, bbdr, btxt = ROSE_ALERT, ROSE_ALERT, WHITE
+                cfill, cbdr, tcol, mcol = ROSE_BG, ROSE_BORDER, ROSE_ALERT, ROSE_ALERT
+            elif tone == "ink":
+                bfill, bbdr, btxt = INK_PRIMARY, INK_PRIMARY, WHITE
+                cfill, cbdr, tcol, mcol = SURFACE_BAND, BORDER_MID, INK_PRIMARY, INK_PRIMARY
+            else:
+                bfill, bbdr, btxt = WHITE, INK_PRIMARY, INK_PRIMARY
+                cfill, cbdr, tcol, mcol = WHITE, BORDER_SUBTLE, INK_PRIMARY, INK_PRIMARY
+
+            # Spine step badge
+            self.add_oval(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, fill=bfill, line_color=bbdr, line_pt=1.1, name=f"FlowBadge {i}")
+            self.add_text(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, st.get("num", f"{i+1:02d}"), size=9.8, color=btxt, bold=True, align="ctr", valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowNum {i}")
+
+            # Step card background
+            card_x = x + spine_w
+            self.add_rect(card_x, sy, card_w, sh, fill=cfill, line_color=cbdr, line_pt=0.9, radius=10000, name=f"FlowCard {i}")
+
+            has_metric = bool(st.get("metric"))
+            text_w = (card_w * 0.68 - 0.16) if has_metric else (card_w - 0.28)
+            paras = [{"text": st["title"], "size": 10.6, "color": tcol, "bold": True, "line_spacing": 1.16, "space_after": 2.0}]
+            if st.get("desc"):
+                paras.append({"text": st["desc"], "size": 9.2, "color": INK_BODY, "bold": False, "line_spacing": 1.22})
+            self.add_text(card_x + 0.14, sy + 0.05, text_w, sh - 0.10, paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowText {i}")
+
+            if has_metric:
+                mx = card_x + card_w * 0.69
+                mw_box = card_w * 0.31 - 0.14
+                self.add_vline(mx - 0.06, sy + 0.14, sh - 0.28, color=cbdr, pt=0.7, name=f"FlowMetricSep {i}")
+                m_paras = [{"text": st["metric"], "size": 10.4, "color": mcol, "bold": True, "align": "r", "line_spacing": 1.15}]
+                if st.get("metric_sub"):
+                    m_paras.append({"text": st["metric_sub"], "size": 8.2, "color": INK_SUBTLE, "bold": False, "align": "r", "line_spacing": 1.15})
+                self.add_text(mx, sy + 0.05, mw_box, sh - 0.10, m_paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowMetric {i}")
+
+            # Connector arrow to next step
+            if i < n - 1:
+                next_cy = y + (i + 1) * (sh + step_gap) + sh / 2.0
+                self.add_arrow(
+                    cx, cy + badge_d / 2.0 + 0.03,
+                    cx, next_cy - badge_d / 2.0 - 0.03,
+                    color=INK_MUTED, pt=1.15, end_arrow=True, name=f"FlowArrow {i}"
+                )
+                if st.get("transition"):
+                    gy = sy + sh + (step_gap - 0.20) / 2.0
+                    self.add_text(card_x + 0.12, gy, card_w - 0.24, 0.20, f"↳  {st['transition']}", size=8.4, color=INK_SUBTLE, valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowTrans {i}")
+
+        # Optional right-side orthogonal return loop (e.g. 验证失败 → 重新隔离)
+        if loop_back:
+            f_idx, t_idx, l_text = loop_back
+            if 0 <= f_idx < n and 0 <= t_idx < n:
+                rx = x + spine_w + card_w
+                lx = rx + 0.42
+                y_from = centers_y[f_idx]
+                y_to = centers_y[t_idx]
+                self.add_arrow(rx + 0.04, y_from, lx, y_from, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=False, name="LoopOut")
+                self.add_arrow(lx, y_from, lx, y_to, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=False, name="LoopUp")
+                self.add_arrow(lx, y_to, rx + 0.05, y_to, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=True, name="LoopIn")
+                if l_text:
+                    mid_y = (y_from + y_to) / 2.0
+                    self.add_text(
+                        rx + 0.06, mid_y - 0.28, loop_w - 0.08, 0.56, l_text,
+                        size=8.2, color=ROSE_ALERT, bold=True, align="ctr", valign="ctr",
+                        fill=WHITE, line_spacing=1.18, pad_lr=0.02, pad_tb=0.02, name="LoopLabel"
+                    )
+        return h
+
+    def donut(
+        self, x, y, w, h, segments, *,
+        center_value="", center_label="", center_gradient=True,
+        legend_pos="right", ring_ratio=0.66, start_deg=-90.0
+    ):
+        """
+        环形构成图 (Native Vector Donut Chart):
+        - 100% native cubic-Bezier ring arcs (<a:custGeom>) — zero bitmaps
+        - Center displays hero total (optional brand gradient on key number) + muted label
+        - Monochrome ink-to-mist palette; Rose Red (ROSE_ALERT) strictly for `risk=True` slices
+        segments: list of dicts {"label": str, "value": float, "val_text"?: str, "sub"?: str, "color"?: hex, "risk"?: bool}
+        """
+        total = sum(max(0.0, s["value"]) for s in segments) or 1.0
+        mono_idx = 0
+        resolved = []
+        for s in segments:
+            if s.get("color"):
+                col = s["color"]
+            elif s.get("risk"):
+                col = ROSE_ALERT
+            else:
+                col = DONUT_MONOCHROME[mono_idx % len(DONUT_MONOCHROME)]
+                mono_idx += 1
+            pct = (s["value"] / total) * 100.0
+            vtxt = s.get("val_text") or f"{pct:.1f}%"
+            resolved.append({**s, "_color": col, "_pct": pct, "_vtxt": vtxt})
+
+        if legend_pos == "right":
+            dia = min(h * 0.92, w * 0.48)
+            cx = x + dia / 2.0 + 0.06
+            cy = y + h / 2.0
+            leg_x = x + dia + 0.34
+            leg_w = max(1.6, w - dia - 0.38)
+            leg_y = y + 0.08
+            leg_h = h - 0.16
+        else:
+            dia = min(w * 0.72, h * 0.64)
+            cx = x + w / 2.0
+            cy = y + dia / 2.0 + 0.08
+            leg_w = min(w, max(dia * 1.38, 4.4))
+            leg_x = cx - leg_w / 2.0
+            leg_y = y + dia + 0.34
+            leg_h = max(0.8, h - dia - 0.38)
+
+        r_out = dia / 2.0
+        r_in = r_out * ring_ratio
+        cur_deg = start_deg
+        for idx, s in enumerate(resolved):
+            span = (s["value"] / total) * 360.0
+            self.add_ring_arc(cx, cy, r_out, r_in, cur_deg, cur_deg + span, fill=s["_color"], line_color=WHITE, line_pt=1.8, name=f"DonutArc {idx}")
+            cur_deg += span
+
+        # Center total + label
+        if center_value or center_label:
+            cw = r_in * 1.76
+            ch = r_in * 1.32
+            val_sz = min(28.0, max(16.0, r_in * 24.0))
+            c_paras = []
+            if center_value:
+                c_paras.append({
+                    "text": center_value, "size": val_sz,
+                    "color": INK_PRIMARY,
+                    "gradient": TEXT_GRAD_BRAND if center_gradient else None,
+                    "bold": True, "align": "ctr", "line_spacing": 1.08, "space_after": 2.0
+                })
+            if center_label:
+                c_paras.append({"text": center_label, "size": 9.2, "color": INK_MUTED, "bold": False, "align": "ctr", "line_spacing": 1.15})
+            self.add_text(cx - cw / 2.0, cy - ch / 2.0, cw, ch, c_paras, valign="ctr", pad_lr=0, pad_tb=0, name="DonutCenter")
+
+        # Structured hairline legend
+        n_seg = len(resolved)
+        if legend_pos == "right":
+            row_h = min(0.58, leg_h / max(1, n_seg))
+            start_ly = cy - (row_h * n_seg) / 2.0
+            for idx, s in enumerate(resolved):
+                ry = start_ly + idx * row_h
+                if idx > 0:
+                    self.add_hline(leg_x, ry, leg_w, color=RULE_LIGHT, pt=0.65, name=f"DonutLegRule {idx}")
+                dot_s = 0.11
+                self.add_oval(leg_x, ry + (row_h - dot_s) / 2.0, dot_s, dot_s, fill=s["_color"], name=f"DonutDot {idx}")
+                val_col = ROSE_ALERT if s.get("risk") else INK_PRIMARY
+                lbl_w = leg_w - 1.05
+                l_paras = [{"text": s["label"], "size": 9.8, "color": val_col if s.get("risk") else INK_PRIMARY, "bold": True, "line_spacing": 1.15}]
+                if s.get("sub"):
+                    l_paras.append({"text": s["sub"], "size": 8.4, "color": INK_SUBTLE, "bold": False, "line_spacing": 1.15})
+                self.add_text(leg_x + 0.19, ry + 0.02, lbl_w, row_h - 0.04, l_paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"DonutLegLbl {idx}")
+                self.add_text(leg_x + leg_w - 0.84, ry + 0.02, 0.84, row_h - 0.04, s["_vtxt"], size=10.2, color=val_col, bold=True, align="r", valign="ctr", pad_lr=0, pad_tb=0, name=f"DonutLegVal {idx}")
+        else:
+            cols_l = 2 if n_seg >= 4 else n_seg
+            cw_l = leg_w / max(1, cols_l)
+            rh_l = 0.36
+            for idx, s in enumerate(resolved):
+                r_i, c_i = divmod(idx, cols_l)
+                lx = leg_x + c_i * cw_l
+                ly = leg_y + r_i * rh_l
+                self.add_oval(lx, ly + 0.12, 0.11, 0.11, fill=s["_color"], name=f"DonutDotB {idx}")
+                val_col = ROSE_ALERT if s.get("risk") else INK_PRIMARY
+                self.add_text(lx + 0.18, ly, cw_l - 0.28, rh_l, f"{s['label']}  {s['_vtxt']}", size=9.4, color=val_col, bold=bool(s.get("risk")), valign="ctr", pad_lr=0, pad_tb=0, name=f"DonutLegB {idx}")
+        return h
+
+    def nested_hierarchy(self, x, y, w, h, levels, *, callouts=None):
+        """
+        嵌套层级图 (Nested Hierarchy Diagram: e.g. 集群 → 节点 → 芯片):
+        - Concentric architectural containment boxes showing physical/logical blast radius
+        - Optional ghost sibling outlines to convey cluster scale
+        - Optional innermost `leaf_grid` (e.g. 2×4 GPUs inside a node with Rose Red fault chip)
+        - Optional right-side `callouts` linked by crisp horizontal leader arrows
+        levels: list of dicts from outermost to innermost:
+          {"title": str, "sub"?: str, "badge"?: str, "tone"?: "surface"|"white"|"muted"|"rose",
+           "sibling_label"?: str, "leaf_grid"?: {"rows": int, "cols": int, "labels"?: [...], "faults": [(r,c)]}}
+        callouts: optional list of dicts {"level": idx, "title": str, "desc": str, "risk"?: bool}
+        """
+        has_callouts = bool(callouts)
+        diag_w = (w * 0.66) if has_callouts else w
+        box_rects = []
+        bx, by, bw, bh = x, y, diag_w, h
+
+        for i, lv in enumerate(levels):
+            tone = lv.get("tone", "surface" if i % 2 == 0 else "white")
+            if tone == "rose":
+                fill_c, bdr_c, dsh = ROSE_BG, ROSE_BORDER, None
+            elif tone == "white":
+                fill_c, bdr_c, dsh = WHITE, BORDER_MID, None
+            elif tone == "muted":
+                fill_c, bdr_c, dsh = SURFACE_BAND_ALT, BORDER_MID, "dash"
+            else:
+                fill_c, bdr_c, dsh = SURFACE_BAND, BORDER_SUBTLE, None
+
+            self.add_rect(bx, by, bw, bh, fill=fill_c, line_color=bdr_c, line_pt=0.95, dash=dsh, radius=self._rad(bw, bh, 0.14), name=f"NestBox {i}")
+            box_rects.append((bx, by, bw, bh))
+
+            # Level header strip
+            hdr_h = 0.42
+            badge = lv.get("badge")
+            title_w = (bw - 1.62) if badge else (bw - 0.32)
+            t_col = ROSE_ALERT if tone == "rose" else INK_PRIMARY
+            h_paras = [{"text": lv["title"], "size": 10.0, "color": t_col, "bold": True, "line_spacing": 1.12}]
+            if lv.get("sub"):
+                h_paras = [{
+                    "runs": [
+                        {"text": lv["title"], "size": 10.0, "color": t_col, "bold": True},
+                        {"text": f"   {lv['sub']}", "size": 8.6, "color": INK_SUBTLE, "bold": False},
+                    ],
+                    "line_spacing": 1.14
+                }]
+            self.add_text(bx + 0.16, by + 0.06, title_w, 0.32, h_paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"NestHdr {i}")
+            if badge:
+                self.add_text(bx + bw - 1.48, by + 0.06, 1.32, 0.32, badge, size=8.5, color=INK_MUTED, bold=True, align="r", valign="ctr", pad_lr=0, pad_tb=0, name=f"NestBadge {i}")
+
+            # Optional innermost leaf grid (e.g. 8 GPUs inside one Node)
+            if lv.get("leaf_grid"):
+                lg = lv["leaf_grid"]
+                gr, gc = lg.get("rows", 2), lg.get("cols", 4)
+                faults = {tuple(p) for p in lg.get("faults", [])}
+                labels = lg.get("labels", [])
+                gx0, gy0 = bx + 0.16, by + hdr_h + 0.04
+                gw, gh = bw - 0.32, bh - hdr_h - 0.20
+                gap_x, gap_y = 0.10, 0.10
+                cw_g = (gw - gap_x * (gc - 1)) / gc
+                ch_g = (gh - gap_y * (gr - 1)) / gr
+                idx_l = 0
+                for r in range(gr):
+                    for c in range(gc):
+                        is_f = (r, c) in faults
+                        lbl = labels[idx_l] if idx_l < len(labels) else f"GPU {idx_l}"
+                        idx_l += 1
+                        ux = gx0 + c * (cw_g + gap_x)
+                        uy = gy0 + r * (ch_g + gap_y)
+                        uf = ROSE_BG if is_f else WHITE
+                        ub = ROSE_ALERT if is_f else BORDER_MID
+                        uc = ROSE_ALERT if is_f else INK_PRIMARY
+                        self.add_text(
+                            ux, uy, cw_g, ch_g, lbl,
+                            size=8.8, color=uc, bold=True, align="ctr", valign="ctr",
+                            fill=uf, line_color=ub, line_pt=1.1 if is_f else 0.8,
+                            radius=self._rad(cw_g, ch_g, 0.10), pad_lr=0.04, pad_tb=0.02, name=f"NestLeaf {r}-{c}"
+                        )
+                        if is_f:
+                            self.add_oval(ux + cw_g - 0.16, uy + 0.07, 0.09, 0.09, fill=ROSE_ALERT, name=f"NestLeafFaultDot {r}-{c}")
+                break
+
+            # Prepare inner bounding box for next level (with optional right ghost sibling)
+            pad_l, pad_r, pad_b = 0.18, 0.18, 0.16
+            inner_x = bx + pad_l
+            inner_y = by + hdr_h + 0.04
+            inner_w = bw - pad_l - pad_r
+            inner_h = bh - hdr_h - 0.04 - pad_b
+
+            if lv.get("sibling_label") and i + 1 < len(levels):
+                sib_w = min(1.38, inner_w * 0.23)
+                sib_x = inner_x + inner_w - sib_w
+                self.add_text(
+                    sib_x, inner_y, sib_w, inner_h, lv["sibling_label"],
+                    size=8.6, color=INK_SUBTLE, align="ctr", valign="t",
+                    fill=WHITE if fill_c != WHITE else SURFACE_BAND_ALT,
+                    line_color=BORDER_MID, line_pt=0.85, dash="dash", radius=self._rad(sib_w, inner_h, 0.12),
+                    line_spacing=1.28, pad_lr=0.08, pad_tb=0.18, name=f"NestSibling {i}"
+                )
+                inner_w = inner_w - sib_w - 0.14
+
+            bx, by, bw, bh = inner_x, inner_y, inner_w, inner_h
+
+        # Optional right-side boundary callouts with horizontal leader arrows + crisp boundary anchor dot
+        if has_callouts:
+            col_x = x + diag_w + 0.42
+            col_w = w - diag_w - 0.42
+            n_c = len(callouts)
+            c_gap = 0.16
+            c_h = (h - c_gap * (n_c - 1)) / max(1, n_c)
+            for ci, co in enumerate(callouts):
+                cy0 = y + ci * (c_h + c_gap)
+                is_r = bool(co.get("risk"))
+                cf = ROSE_BG if is_r else SURFACE_BAND
+                cb = ROSE_BORDER if is_r else BORDER_SUBTLE
+                ct = ROSE_ALERT if is_r else INK_PRIMARY
+                paras = [{"text": co["title"], "size": 9.8, "color": ct, "bold": True, "line_spacing": 1.16, "space_after": 2.5}]
+                if co.get("desc"):
+                    paras.append({"text": co["desc"], "size": 9.0, "color": INK_BODY, "bold": False, "line_spacing": 1.24})
+                self.add_text(
+                    col_x, cy0, col_w, c_h, paras,
+                    valign="ctr", fill=cf, line_color=cb, line_pt=0.85, radius=self._rad(col_w, c_h, 0.11),
+                    pad_lr=0.14, pad_tb=0.08, name=f"NestCallout {ci}"
+                )
+                lv_idx = min(co.get("level", ci), len(box_rects) - 1)
+                rx0, ry0, rw0, rh0 = box_rects[lv_idx]
+                arrow_y = cy0 + c_h / 2.0
+                ax0 = rx0 + rw0
+                acol = ROSE_ALERT if is_r else INK_MUTED
+                self.add_oval(ax0 - 0.04, arrow_y - 0.04, 0.08, 0.08, fill=acol, name=f"NestAnchor {ci}")
+                self.add_arrow(
+                    ax0 + 0.04, arrow_y, col_x - 0.04, arrow_y,
+                    color=acol, pt=1.0, dash="dash" if not is_r else None,
+                    end_arrow=True, name=f"NestLeader {ci}"
+                )
+        return h
+
+    def channel_diagram(
+        self, x, y, w, h, *,
+        left_node, right_node, channels, endpoint_w=2.15
+    ):
+        """
+        多通道链路图 (Multi-Channel Link Diagram with Risk Markers):
+        - Left & right structured endpoint cards connected by parallel horizontal vector channels
+        - Supports bidirectional / unidirectional arrows, dashed control channels, specs
+        - Rose Red alert dot + callout badge strictly on channels with `risk` annotations
+        left_node / right_node: {"title": str, "sub"?: str, "items"?: [str]}
+        channels: list of dicts:
+          {"label": str, "spec"?: str, "direction"?: "both"|"right"|"left",
+           "style"?: "primary"|"muted"|"dashed"|"rose",
+           "risk"?: {"pos": 0.55, "tag": "风险点", "detail": str}}
+        """
+        def _draw_endpoint(ex, ey, ew, eh, node, tag):
+            self.add_rect(ex, ey, ew, eh, fill=SURFACE_BAND, line_color=BORDER_MID, line_pt=0.95, radius=self._rad(ew, eh, 0.14), name=f"ChanEnd {tag}")
+            self.add_text(ex + 0.14, ey + 0.16, ew - 0.28, 0.26, node["title"], size=10.8, color=INK_PRIMARY, bold=True, align="ctr", pad_lr=0, pad_tb=0, name=f"ChanEndT {tag}")
+            cur_ey = ey + 0.44
+            if node.get("sub"):
+                self.add_text(ex + 0.14, cur_ey, ew - 0.28, 0.22, node["sub"], size=8.6, color=INK_SUBTLE, align="ctr", pad_lr=0, pad_tb=0, name=f"ChanEndS {tag}")
+                cur_ey += 0.28
+            self.add_hline(ex + 0.16, cur_ey, ew - 0.32, color=BORDER_SUBTLE, pt=0.75)
+            cur_ey += 0.16
+            items = node.get("items", [])
+            if items:
+                avail_ih = (ey + eh - 0.16) - cur_ey
+                igap = 0.12
+                ih = min(0.56, (avail_ih - igap * (len(items) - 1)) / max(1, len(items)))
+                start_iy = cur_ey + max(0.0, (avail_ih - (ih * len(items) + igap * (len(items) - 1))) / 2.0)
+                for ii, it in enumerate(items):
+                    self.add_text(
+                        ex + 0.16, start_iy + ii * (ih + igap), ew - 0.32, ih, it,
+                        size=9.0, color=INK_BODY, bold=False, align="ctr", valign="ctr",
+                        fill=WHITE, line_color=BORDER_SUBTLE, line_pt=0.75, radius=9000,
+                        pad_lr=0.06, pad_tb=0.03, name=f"ChanItem {tag}-{ii}"
+                    )
+
+        _draw_endpoint(x, y, endpoint_w, h, left_node, "L")
+        _draw_endpoint(x + w - endpoint_w, y, endpoint_w, h, right_node, "R")
+
+        cx0 = x + endpoint_w + 0.16
+        cw = w - 2 * endpoint_w - 0.32
+        n = len(channels)
+        lane_h = h / max(1, n)
+
+        for i, ch in enumerate(channels):
+            lane_top = y + i * lane_h
+            has_risk = bool(ch.get("risk"))
+            # Shift arrow slightly up when a risk callout sits below it so lane stays balanced
+            cy = lane_top + (lane_h * 0.40 if has_risk else lane_h * 0.54)
+            st = ch.get("style", "primary")
+            d = ch.get("direction", "both")
+            col = ROSE_ALERT if st == "rose" else (INK_MUTED if st in ("muted", "dashed") else INK_PRIMARY)
+            dsh = "dash" if st == "dashed" else None
+            lw_pt = 1.65 if st in ("primary", "rose") else 1.2
+
+            # Subtle horizontal lane divider between channels
+            if i > 0:
+                self.add_hline(cx0 + 0.10, lane_top, cw - 0.20, color=RULE_LIGHT, pt=0.6, name=f"ChanLaneRule {i}")
+
+            # Channel label (left) & spec (right) cleanly above the arrow
+            self.add_text(cx0 + 0.04, cy - 0.30, cw * 0.62, 0.24, ch["label"], size=9.6, color=col if st == "rose" else INK_PRIMARY, bold=True, valign="b", pad_lr=0, pad_tb=0, name=f"ChanLbl {i}")
+            if ch.get("spec"):
+                self.add_text(cx0 + cw * 0.58, cy - 0.30, cw * 0.38, 0.24, ch["spec"], size=8.6, color=INK_SUBTLE, align="r", valign="b", pad_lr=0, pad_tb=0, name=f"ChanSpec {i}")
+
+            self.add_arrow(
+                cx0, cy, cx0 + cw, cy,
+                color=col, pt=lw_pt, dash=dsh,
+                start_arrow=(d in ("both", "left")),
+                end_arrow=(d in ("both", "right")),
+                name=f"ChanArrow {i}"
+            )
+
+            # Rose Red risk point marker + compact callout below channel
+            if has_risk:
+                rk = ch["risk"]
+                pos = rk.get("pos", 0.55)
+                rx = cx0 + cw * pos
+                self.add_oval(rx - 0.13, cy - 0.13, 0.26, 0.26, fill=ROSE_ALERT, fill_alpha=18, name=f"RiskHalo {i}")
+                self.add_oval(rx - 0.065, cy - 0.065, 0.13, 0.13, fill=ROSE_ALERT, line_color=WHITE, line_pt=1.2, name=f"RiskDot {i}")
+                rtag = rk.get("tag", "风险点")
+                rdet = rk.get("detail", "")
+                full_r = f"{rtag}：{rdet}" if rdet else rtag
+                rw = min(cw - 0.12, max(2.10, sum(_char_width_em(c) for c in full_r) * (8.5 / 72.0) * 1.15 + 0.26))
+                rh = 0.27
+                bx_r = min(max(cx0 + 0.04, rx - rw / 2.0), cx0 + cw - rw - 0.04)
+                by_r = cy + 0.15
+                self.add_text(
+                    bx_r, by_r, rw, rh,
+                    [{"runs": [
+                        {"text": f"{rtag}  ", "size": 8.5, "color": ROSE_ALERT, "bold": True},
+                        {"text": rdet, "size": 8.5, "color": INK_BODY, "bold": False},
+                    ], "align": "ctr"}],
+                    valign="ctr", fill=ROSE_BG, line_color=ROSE_BORDER, line_pt=0.8, radius=50000,
+                    pad_lr=0.08, pad_tb=0.01, name=f"RiskBadge {i}"
+                )
+        return h
 
     def center_content_vertically(self, y_top=1.24, y_bot=6.86, bias=0.45, max_top_gap=0.78):
         """
