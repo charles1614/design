@@ -72,18 +72,20 @@ AMBER_BG = "FEF7E0"
 # Brand Text Gradient — reserved strictly for cover keywords & key hero numbers
 TEXT_GRAD_BRAND = (0, [(0, "174EA6"), (52, "1A73E8"), (100, "5B6DF8")])
 
-# Diagram Neutral Surfaces & Monochrome Data Scale
-SURFACE_BAND = "F6F7F9"
-SURFACE_BAND_ALT = "FAFBFC"
-BORDER_SUBTLE = "D8DEE6"
-BORDER_MID = "BCC6D4"
-DONUT_MONOCHROME = ["1F242A", "4A5564", "7E8B9B", "B5C0CE", "DCE2EA"]
+# Diagram Neutral Surfaces, Soft Focus Mist & Refined Slate Data Scale (Google Editorial 2026)
+SURFACE_BAND = "F8F9FA"
+SURFACE_BAND_ALT = "FAFBFD"
+ICE_FOCUS = "EDF3FA"
+ICE_FOCUS_BORDER = "CBD9EC"
+BORDER_SUBTLE = "E2E8F0"
+BORDER_MID = "C8D2DE"
+DONUT_MONOCHROME = ["334155", "5B6B7F", "8A99AC", "BDC7D4", "E2E8F0"]
 
 # Hairlines
-RULE_HEADER = "D0DFF0"
-RULE_LIGHT = "E6EBF1"
-RULE_STRONG = "C5D4E6"
-RULE_FOOTER = "E2E8F0"
+RULE_HEADER = "D6E2F0"
+RULE_LIGHT = "EAEFF5"
+RULE_STRONG = "CBD6E4"
+RULE_FOOTER = "E5EAF0"
 
 COVER_STARDUST = [
     (9.55, 0.56, 0.050, "5CA6FA", 50), (10.35, 0.44, 0.038, "8CC3FF", 42),
@@ -570,8 +572,8 @@ class SlideBuilder:
         # Footer rule + per-slide citation + page number
         self.add_hline(0.64, 6.86, 12.05, color=RULE_FOOTER, pt=0.75, name="Footer Rule")
         if citation:
-            self.add_text(0.64, 6.93, 10.65, 0.38, citation, size=9.2, color=INK_SUBTLE, valign="t", line_spacing=1.18, pad_lr=0, pad_tb=0, name="Citation")
-        self.add_text(11.35, 6.93, 1.34, 0.28, f"{deck_short}  ·  {page_num:02d} / {total:02d}", size=9.2, color=INK_MUTED, bold=True, align="r", valign="t", pad_lr=0, pad_tb=0, name="PageNum")
+            self.add_text(0.64, 6.93, 9.80, 0.38, citation, size=9.2, color=INK_SUBTLE, valign="t", line_spacing=1.18, pad_lr=0, pad_tb=0, name="Citation")
+        self.add_text(10.54, 6.93, 2.15, 0.28, f"{deck_short}  ·  {page_num:02d} / {total:02d}", size=9.2, color=INK_MUTED, bold=True, align="r", valign="t", pad_lr=0, pad_tb=0, name="PageNum")
         self._chrome_count = len(self.shapes)
 
     def add_evangelism_chrome(self, kicker, citation, page_num, total=9, deck_short=""):
@@ -610,15 +612,16 @@ class SlideBuilder:
         top and bottom margins stay perfectly balanced across iOS PingFang SC, macOS, and Windows.
         """
         style_map = {
-            "surface": (SURFACE_BAND, None, BORDER_SUBTLE, INK_PRIMARY),
-            "gray": (GRAY_SURFACE, None, BORDER_SUBTLE, INK_PRIMARY),
+            "surface": (SURFACE_BAND, None, None, INK_PRIMARY),
+            "gray": (GRAY_SURFACE, None, None, INK_PRIMARY),
+            "focus": (ICE_FOCUS, None, None, INK_PRIMARY),
             "rose": (ROSE_BG, None, ROSE_BORDER, ROSE_ALERT),
             "coral": (ROSE_BG, None, ROSE_BORDER, ROSE_ALERT),
             "mint": (None, HOVER_MINT_SKY, None, BLUE_DEEP),
             "lavender": (None, HOVER_LAVENDER, None, BLUE_DEEP),
             "ice": (None, HOVER_ICE, None, BLUE_DEEP),
         }
-        fill, grad, bdr, label_col = style_map.get(style, (SURFACE_BAND, None, BORDER_SUBTLE, INK_PRIMARY))
+        fill, grad, bdr, label_col = style_map.get(style, (SURFACE_BAND, None, None, INK_PRIMARY))
         pad_x = 0.16
         pad_y = 0.10
         inner_w = w - 2 * pad_x
@@ -860,7 +863,7 @@ class SlideBuilder:
         self, x, y, w, h, *,
         rows=4, cols=8, fault_nodes=None, isolated_nodes=None, highlight_nodes=None,
         row_labels=None, show_links=True, node_shape="roundRect",
-        title=None, subtitle=None, legend=True, framed=True
+        title=None, subtitle=None, legend=True, framed=True, floating=False
     ):
         """
         集群拓扑网格 (Cluster Topology Grid):
@@ -871,7 +874,10 @@ class SlideBuilder:
         fault_nodes: list/set of (r, c) or dicts {"pos": (r, c), "label": "XID 79"}
         """
         if framed:
-            self.add_rect(x, y, w, h, fill=SURFACE_BAND_ALT, line_color=BORDER_SUBTLE, line_pt=0.85, radius=self._rad(w, h, 0.14), name="Topo Frame")
+            if floating:
+                self.add_rect(x, y, w, h, fill=WHITE, line_color="DCE6F2", line_pt=0.8, radius=self._rad(w, h, 0.14), shadow=True, name="Topo Frame")
+            else:
+                self.add_rect(x, y, w, h, fill=SURFACE_BAND, radius=self._rad(w, h, 0.14), name="Topo Frame")
 
         pad_x = 0.22 if framed else 0.04
         pad_y = 0.18 if framed else 0.04
@@ -922,15 +928,15 @@ class SlideBuilder:
                 x_l = centers[(r, 0)][0]
                 x_r = centers[(r, cols - 1)][0]
                 cy = centers[(r, 0)][1]
-                self.add_hline(x_l, cy - 0.005, x_r - x_l, color="E2E7EE", pt=0.75, name=f"TopoBusH {r}")
+                self.add_hline(x_l, cy - 0.005, x_r - x_l, color="E5EAF2", pt=0.75, name=f"TopoBusH {r}")
             for c in range(cols):
                 y_t = centers[(0, c)][1]
                 y_b = centers[(rows - 1, c)][1]
                 cx = centers[(0, c)][0]
-                self.add_vline(cx - 0.005, y_t, y_b - y_t, color="ECEFF4", pt=0.65, name=f"TopoBusV {c}")
+                self.add_vline(cx - 0.005, y_t, y_b - y_t, color="EDF1F7", pt=0.65, name=f"TopoBusV {c}")
 
         # Draw nodes (normal / isolated / highlight first, fault nodes on top)
-        def _draw_node(r, c, fill, bdr, bdr_pt=0.9, dash=None, inner_dot=None):
+        def _draw_node(r, c, fill, bdr, bdr_pt=0.85, dash=None, inner_dot=None):
             cx, cy = centers[(r, c)]
             nx, ny = cx - ns / 2.0, cy - ns / 2.0
             if node_shape == "circle":
@@ -947,11 +953,11 @@ class SlideBuilder:
                 if pos in fault_map:
                     continue
                 if pos in iso_set:
-                    _draw_node(r, c, SURFACE_BAND, BORDER_MID, bdr_pt=0.95, dash="dash")
+                    _draw_node(r, c, SURFACE_BAND, BORDER_MID, bdr_pt=0.9, dash="dash")
                 elif pos in hl_set:
-                    _draw_node(r, c, INK_PRIMARY, INK_PRIMARY, bdr_pt=0.9, inner_dot=WHITE)
+                    _draw_node(r, c, ICE_FOCUS, ICE_FOCUS_BORDER, bdr_pt=0.95, inner_dot="334155")
                 else:
-                    _draw_node(r, c, WHITE, BORDER_MID, bdr_pt=0.9, inner_dot="D8DEE6")
+                    _draw_node(r, c, WHITE, BORDER_MID, bdr_pt=0.85, inner_dot="DCE4EE")
 
         # Fault nodes on top with concentric Rose Red halo + optional crisp tag
         for (r, c), flabel in fault_map.items():
@@ -960,8 +966,8 @@ class SlideBuilder:
             cx, cy = centers[(r, c)]
             halo_d = ns * 1.62
             ring_d = ns * 1.28
-            self.add_oval(cx - halo_d / 2.0, cy - halo_d / 2.0, halo_d, halo_d, fill=ROSE_ALERT, fill_alpha=14, name=f"FaultHalo {r}-{c}")
-            self.add_oval(cx - ring_d / 2.0, cy - ring_d / 2.0, ring_d, ring_d, fill=None, line_color=ROSE_ALERT, line_pt=1.0, dash="dash", name=f"FaultRing {r}-{c}")
+            self.add_oval(cx - halo_d / 2.0, cy - halo_d / 2.0, halo_d, halo_d, fill=ROSE_ALERT, fill_alpha=13, name=f"FaultHalo {r}-{c}")
+            self.add_oval(cx - ring_d / 2.0, cy - ring_d / 2.0, ring_d, ring_d, fill=None, line_color=ROSE_ALERT, line_pt=0.95, dash="dash", name=f"FaultRing {r}-{c}")
             _draw_node(r, c, ROSE_ALERT, ROSE_ALERT, bdr_pt=1.0, inner_dot=WHITE)
             if flabel:
                 tw = max(0.76, sum(_char_width_em(ch) for ch in flabel) * (8.4 / 72.0) * 1.18 + 0.18)
@@ -971,23 +977,23 @@ class SlideBuilder:
                 self.add_text(
                     tx, ty, tw, th, flabel,
                     size=8.4, color=ROSE_ALERT, bold=True, align="ctr", valign="ctr",
-                    fill=ROSE_BG, line_color=ROSE_BORDER, line_pt=0.8, radius=50000,
+                    fill=ROSE_BG, line_color=ROSE_BORDER, line_pt=0.75, radius=50000,
                     pad_lr=0.05, pad_tb=0.01, name=f"FaultTag {r}-{c}"
                 )
 
-        # Compact monochrome + rose legend at bottom
+        # Compact editorial legend at bottom
         if legend:
             ly = y + h - pad_y - 0.20
             lx = x + pad_x
             leg_items = [("正常节点", WHITE, BORDER_MID, None)]
             if hl_set:
-                leg_items.append(("主控 / 活跃节点", INK_PRIMARY, INK_PRIMARY, None))
+                leg_items.append(("主控 / 活跃节点", ICE_FOCUS, ICE_FOCUS_BORDER, None))
             if iso_set:
                 leg_items.append(("隔离 / 备机", SURFACE_BAND, BORDER_MID, "dash"))
             if fault_map:
                 leg_items.append(("故障点", ROSE_ALERT, ROSE_ALERT, None))
             for lbl, fcol, bcol, dsh in leg_items:
-                self.add_rect(lx, ly + 0.04, 0.12, 0.12, fill=fcol, line_color=bcol, line_pt=0.9, dash=dsh, radius=24000, name=f"LegDot {lbl}")
+                self.add_rect(lx, ly + 0.04, 0.12, 0.12, fill=fcol, line_color=bcol, line_pt=0.85, dash=dsh, radius=24000, name=f"LegDot {lbl}")
                 lw = sum(_char_width_em(ch) for ch in lbl) * (8.6 / 72.0) * 1.15 + 0.14
                 self.add_text(lx + 0.17, ly, lw, 0.20, lbl, size=8.6, color=INK_MUTED, valign="ctr", pad_lr=0, pad_tb=0, name=f"LegTxt {lbl}")
                 lx += 0.17 + lw + 0.16
@@ -999,14 +1005,9 @@ class SlideBuilder:
     ):
         """
         分层架构图 (Layered Architecture Diagram):
-        - Horizontal neutral band containers with left layer label + flex-sized module boxes
+        - Airy Google Editorial borderless soft-gray bands alternating with whisper-bordered white bands
+        - Soft cool-mist focus modules (no heavy black slabs); Rose Red strictly for fault/gap modules
         - Bidirectional / unidirectional inter-layer vector arrows labeled with Data Flow / Control Flow
-        layers: list of dicts:
-          {"name": str, "sub"?: str, "tone"?: "surface"|"white",
-           "modules": [{"title": str, "sub"?: str, "tone"?: "default"|"ink"|"rose"|"muted", "flex"?: float}]}
-        flows: list of dicts:
-          {"between": (top_layer_idx, bot_layer_idx), "x_frac": 0..1, "direction": "both"|"down"|"up",
-           "label": str, "style"?: "solid"|"dashed"|"rose"}
         """
         n = len(layers)
         if n == 0:
@@ -1019,15 +1020,17 @@ class SlideBuilder:
         for i, layer in enumerate(layers):
             by = y + i * (band_h + band_gap)
             band_ys.append((by, by + band_h))
-            b_fill = WHITE if layer.get("tone") == "white" else SURFACE_BAND
-            self.add_rect(x, by, w, band_h, fill=b_fill, line_color=BORDER_SUBTLE, line_pt=0.85, radius=11000, name=f"LayerBand {i}")
+            is_white = (layer.get("tone") == "white")
+            b_fill = WHITE if is_white else SURFACE_BAND
+            b_bdr = BORDER_SUBTLE if is_white else None
+            self.add_rect(x, by, w, band_h, fill=b_fill, line_color=b_bdr, line_pt=0.75, radius=self._rad(w, band_h, 0.12), name=f"LayerBand {i}")
 
             # Left layer title + subtitle
             lbl_paras = [{"text": layer["name"], "size": 10.2, "color": INK_PRIMARY, "bold": True, "line_spacing": 1.15}]
             if layer.get("sub"):
                 lbl_paras.append({"text": layer["sub"], "size": 8.6, "color": INK_SUBTLE, "bold": False, "line_spacing": 1.15})
             self.add_text(x + 0.14, by + 0.06, label_col_w - 0.22, band_h - 0.12, lbl_paras, valign="ctr", pad_lr=0, pad_tb=0, name=f"LayerLbl {i}")
-            self.add_vline(x + label_col_w, by + 0.12, band_h - 0.24, color=BORDER_SUBTLE, pt=0.75, name=f"LayerSep {i}")
+            self.add_vline(x + label_col_w, by + 0.14, band_h - 0.28, color=BORDER_SUBTLE, pt=0.7, name=f"LayerSep {i}")
 
             # Modules inside band
             mods = layer.get("modules", [])
@@ -1041,22 +1044,24 @@ class SlideBuilder:
                 for mi, m in enumerate(mods):
                     bw = avail_w * (m.get("flex", 1.0) / total_flex)
                     tone = m.get("tone", "default")
-                    if tone == "ink":
-                        mfill, mbdr, m_dash, t_col, s_col = INK_PRIMARY, INK_PRIMARY, None, WHITE, "CBD5E1"
+                    if tone in ("ink", "focus"):
+                        mfill, mbdr, m_dash, t_col, s_col = ICE_FOCUS, ICE_FOCUS_BORDER, None, INK_PRIMARY, INK_MUTED
                     elif tone == "rose":
                         mfill, mbdr, m_dash, t_col, s_col = ROSE_BG, ROSE_BORDER, None, ROSE_ALERT, INK_BODY
                     elif tone == "muted":
                         mfill, mbdr, m_dash, t_col, s_col = SURFACE_BAND_ALT, BORDER_MID, "dash", INK_MUTED, INK_SUBTLE
                     else:
-                        mfill, mbdr, m_dash, t_col, s_col = WHITE, BORDER_SUBTLE, None, INK_PRIMARY, INK_MUTED
+                        mfill = SURFACE_BAND if is_white else WHITE
+                        mbdr = None if is_white else BORDER_SUBTLE
+                        m_dash, t_col, s_col = None, INK_PRIMARY, INK_MUTED
 
                     m_paras = [{"text": m["title"], "size": 9.8, "color": t_col, "bold": True, "align": "ctr", "line_spacing": 1.16, "space_after": 1.5 if m.get("sub") else 0}]
                     if m.get("sub"):
                         m_paras.append({"text": m["sub"], "size": 8.4, "color": s_col, "bold": False, "align": "ctr", "line_spacing": 1.16})
                     self.add_text(
                         cx, by + mod_pad_y, bw, mh, m_paras,
-                        valign="ctr", fill=mfill, line_color=mbdr, line_pt=0.85, dash=m_dash,
-                        radius=10000, pad_lr=0.07, pad_tb=0.04, name=f"Mod {i}-{mi}"
+                        valign="ctr", fill=mfill, line_color=mbdr, line_pt=0.75, dash=m_dash,
+                        radius=self._rad(bw, mh, 0.10), pad_lr=0.07, pad_tb=0.04, name=f"Mod {i}-{mi}"
                     )
                     cx += bw + mod_gap
 
@@ -1070,11 +1075,11 @@ class SlideBuilder:
             fx = mx0 + mw * fl.get("x_frac", 0.5)
             d = fl.get("direction", "both")
             st = fl.get("style", "solid")
-            col = ROSE_ALERT if st == "rose" else (INK_MUTED if st == "dashed" else INK_PRIMARY)
+            col = ROSE_ALERT if st == "rose" else (INK_MUTED if st == "dashed" else "334155")
             dsh = "dash" if st == "dashed" else None
             self.add_arrow(
                 fx, y_t, fx, y_b,
-                color=col, pt=1.2, dash=dsh,
+                color=col, pt=1.15, dash=dsh,
                 start_arrow=(d in ("both", "up")),
                 end_arrow=(d in ("both", "down")),
                 name=f"LayerFlow {fi}"
@@ -1100,11 +1105,9 @@ class SlideBuilder:
         """
         纵向流程链 (Vertical Process Chain: e.g. 检测 → 隔离 → 恢复 → 验证):
         - Left numbered step spine connected by downward vector arrows
-        - Right structured step cards with optional SLA/timing metric column
-        - Rose Red tone reserved strictly for bottleneck / risk stage
+        - Borderless Google Editorial soft-gray step cards (tone='focus' uses soft ice mist;
+          tone='rose' reserved strictly for bottleneck / risk stage)
         - Optional right-side orthogonal dashed feedback return path `loop_back=(from_idx, to_idx, label)`
-        steps: list of dicts {"num": "01", "title": str, "desc": str, "metric"?: str, "metric_sub"?: str,
-                              "transition"?: str, "tone"?: "default"|"ink"|"rose"}
         """
         n = len(steps)
         if n == 0:
@@ -1123,21 +1126,21 @@ class SlideBuilder:
             tone = st.get("tone", "default")
             if tone == "rose":
                 bfill, bbdr, btxt = ROSE_ALERT, ROSE_ALERT, WHITE
-                cfill, cbdr, tcol, mcol = ROSE_BG, ROSE_BORDER, ROSE_ALERT, ROSE_ALERT
-            elif tone == "ink":
-                bfill, bbdr, btxt = INK_PRIMARY, INK_PRIMARY, WHITE
-                cfill, cbdr, tcol, mcol = SURFACE_BAND, BORDER_MID, INK_PRIMARY, INK_PRIMARY
+                cfill, cbdr, sep_c, tcol, mcol = ROSE_BG, ROSE_BORDER, ROSE_BORDER, ROSE_ALERT, ROSE_ALERT
+            elif tone in ("ink", "focus"):
+                bfill, bbdr, btxt = "334155", "334155", WHITE
+                cfill, cbdr, sep_c, tcol, mcol = ICE_FOCUS, None, ICE_FOCUS_BORDER, INK_PRIMARY, BLUE_DEEP
             else:
-                bfill, bbdr, btxt = WHITE, INK_PRIMARY, INK_PRIMARY
-                cfill, cbdr, tcol, mcol = WHITE, BORDER_SUBTLE, INK_PRIMARY, INK_PRIMARY
+                bfill, bbdr, btxt = WHITE, "64748B", INK_PRIMARY
+                cfill, cbdr, sep_c, tcol, mcol = SURFACE_BAND, None, BORDER_SUBTLE, INK_PRIMARY, INK_PRIMARY
 
             # Spine step badge
-            self.add_oval(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, fill=bfill, line_color=bbdr, line_pt=1.1, name=f"FlowBadge {i}")
-            self.add_text(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, st.get("num", f"{i+1:02d}"), size=9.8, color=btxt, bold=True, align="ctr", valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowNum {i}")
+            self.add_oval(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, fill=bfill, line_color=bbdr, line_pt=1.0, name=f"FlowBadge {i}")
+            self.add_text(cx - badge_d / 2.0, cy - badge_d / 2.0, badge_d, badge_d, st.get("num", f"{i+1:02d}"), size=9.6, color=btxt, bold=True, align="ctr", valign="ctr", pad_lr=0, pad_tb=0, name=f"FlowNum {i}")
 
-            # Step card background
+            # Step card background (borderless Google Editorial surface!)
             card_x = x + spine_w
-            self.add_rect(card_x, sy, card_w, sh, fill=cfill, line_color=cbdr, line_pt=0.9, radius=10000, name=f"FlowCard {i}")
+            self.add_rect(card_x, sy, card_w, sh, fill=cfill, line_color=cbdr, line_pt=0.8, radius=self._rad(card_w, sh, 0.11), name=f"FlowCard {i}")
 
             has_metric = bool(st.get("metric"))
             text_w = (card_w * 0.68 - 0.16) if has_metric else (card_w - 0.28)
@@ -1149,7 +1152,7 @@ class SlideBuilder:
             if has_metric:
                 mx = card_x + card_w * 0.69
                 mw_box = card_w * 0.31 - 0.14
-                self.add_vline(mx - 0.06, sy + 0.14, sh - 0.28, color=cbdr, pt=0.7, name=f"FlowMetricSep {i}")
+                self.add_vline(mx - 0.06, sy + 0.14, sh - 0.28, color=sep_c, pt=0.7, name=f"FlowMetricSep {i}")
                 m_paras = [{"text": st["metric"], "size": 10.4, "color": mcol, "bold": True, "align": "r", "line_spacing": 1.15}]
                 if st.get("metric_sub"):
                     m_paras.append({"text": st["metric_sub"], "size": 8.2, "color": INK_SUBTLE, "bold": False, "align": "r", "line_spacing": 1.15})
@@ -1161,7 +1164,7 @@ class SlideBuilder:
                 self.add_arrow(
                     cx, cy + badge_d / 2.0 + 0.03,
                     cx, next_cy - badge_d / 2.0 - 0.03,
-                    color=INK_MUTED, pt=1.15, end_arrow=True, name=f"FlowArrow {i}"
+                    color=INK_SUBTLE, pt=1.05, end_arrow=True, name=f"FlowArrow {i}"
                 )
                 if st.get("transition"):
                     gy = sy + sh + (step_gap - 0.20) / 2.0
@@ -1175,9 +1178,9 @@ class SlideBuilder:
                 lx = rx + 0.42
                 y_from = centers_y[f_idx]
                 y_to = centers_y[t_idx]
-                self.add_arrow(rx + 0.04, y_from, lx, y_from, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=False, name="LoopOut")
-                self.add_arrow(lx, y_from, lx, y_to, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=False, name="LoopUp")
-                self.add_arrow(lx, y_to, rx + 0.05, y_to, color=ROSE_ALERT, pt=1.05, dash="dash", end_arrow=True, name="LoopIn")
+                self.add_arrow(rx + 0.04, y_from, lx, y_from, color=ROSE_ALERT, pt=1.0, dash="dash", end_arrow=False, name="LoopOut")
+                self.add_arrow(lx, y_from, lx, y_to, color=ROSE_ALERT, pt=1.0, dash="dash", end_arrow=False, name="LoopUp")
+                self.add_arrow(lx, y_to, rx + 0.05, y_to, color=ROSE_ALERT, pt=1.0, dash="dash", end_arrow=True, name="LoopIn")
                 if l_text:
                     mid_y = (y_from + y_to) / 2.0
                     self.add_text(
@@ -1196,8 +1199,7 @@ class SlideBuilder:
         环形构成图 (Native Vector Donut Chart):
         - 100% native cubic-Bezier ring arcs (<a:custGeom>) — zero bitmaps
         - Center displays hero total (optional brand gradient on key number) + muted label
-        - Monochrome ink-to-mist palette; Rose Red (ROSE_ALERT) strictly for `risk=True` slices
-        segments: list of dicts {"label": str, "value": float, "val_text"?: str, "sub"?: str, "color"?: hex, "risk"?: bool}
+        - Refined editorial slate monochrome palette; Rose Red (ROSE_ALERT) strictly for `risk=True` slices
         """
         total = sum(max(0.0, s["value"]) for s in segments) or 1.0
         mono_idx = 0
@@ -1290,14 +1292,9 @@ class SlideBuilder:
     def nested_hierarchy(self, x, y, w, h, levels, *, callouts=None):
         """
         嵌套层级图 (Nested Hierarchy Diagram: e.g. 集群 → 节点 → 芯片):
-        - Concentric architectural containment boxes showing physical/logical blast radius
-        - Optional ghost sibling outlines to convey cluster scale
-        - Optional innermost `leaf_grid` (e.g. 2×4 GPUs inside a node with Rose Red fault chip)
-        - Optional right-side `callouts` linked by crisp horizontal leader arrows
-        levels: list of dicts from outermost to innermost:
-          {"title": str, "sub"?: str, "badge"?: str, "tone"?: "surface"|"white"|"muted"|"rose",
-           "sibling_label"?: str, "leaf_grid"?: {"rows": int, "cols": int, "labels"?: [...], "faults": [(r,c)]}}
-        callouts: optional list of dicts {"level": idx, "title": str, "desc": str, "risk"?: bool}
+        - Airy concentric Google Editorial containment boxes (soft gray / crisp white alternation)
+        - Optional ghost sibling outlines and innermost `leaf_grid`
+        - Optional right-side borderless callouts linked by crisp anchored horizontal leader arrows
         """
         has_callouts = bool(callouts)
         diag_w = (w * 0.66) if has_callouts else w
@@ -1309,13 +1306,13 @@ class SlideBuilder:
             if tone == "rose":
                 fill_c, bdr_c, dsh = ROSE_BG, ROSE_BORDER, None
             elif tone == "white":
-                fill_c, bdr_c, dsh = WHITE, BORDER_MID, None
+                fill_c, bdr_c, dsh = WHITE, BORDER_SUBTLE, None
             elif tone == "muted":
                 fill_c, bdr_c, dsh = SURFACE_BAND_ALT, BORDER_MID, "dash"
             else:
-                fill_c, bdr_c, dsh = SURFACE_BAND, BORDER_SUBTLE, None
+                fill_c, bdr_c, dsh = SURFACE_BAND, (None if i == 0 else BORDER_SUBTLE), None
 
-            self.add_rect(bx, by, bw, bh, fill=fill_c, line_color=bdr_c, line_pt=0.95, dash=dsh, radius=self._rad(bw, bh, 0.14), name=f"NestBox {i}")
+            self.add_rect(bx, by, bw, bh, fill=fill_c, line_color=bdr_c, line_pt=0.8, dash=dsh, radius=self._rad(bw, bh, 0.14), name=f"NestBox {i}")
             box_rects.append((bx, by, bw, bh))
 
             # Level header strip
@@ -1356,12 +1353,12 @@ class SlideBuilder:
                         ux = gx0 + c * (cw_g + gap_x)
                         uy = gy0 + r * (ch_g + gap_y)
                         uf = ROSE_BG if is_f else WHITE
-                        ub = ROSE_ALERT if is_f else BORDER_MID
+                        ub = ROSE_ALERT if is_f else BORDER_SUBTLE
                         uc = ROSE_ALERT if is_f else INK_PRIMARY
                         self.add_text(
                             ux, uy, cw_g, ch_g, lbl,
                             size=8.8, color=uc, bold=True, align="ctr", valign="ctr",
-                            fill=uf, line_color=ub, line_pt=1.1 if is_f else 0.8,
+                            fill=uf, line_color=ub, line_pt=1.0 if is_f else 0.75,
                             radius=self._rad(cw_g, ch_g, 0.10), pad_lr=0.04, pad_tb=0.02, name=f"NestLeaf {r}-{c}"
                         )
                         if is_f:
@@ -1382,14 +1379,14 @@ class SlideBuilder:
                     sib_x, inner_y, sib_w, inner_h, lv["sibling_label"],
                     size=8.6, color=INK_SUBTLE, align="ctr", valign="t",
                     fill=WHITE if fill_c != WHITE else SURFACE_BAND_ALT,
-                    line_color=BORDER_MID, line_pt=0.85, dash="dash", radius=self._rad(sib_w, inner_h, 0.12),
+                    line_color=BORDER_MID, line_pt=0.8, dash="dash", radius=self._rad(sib_w, inner_h, 0.12),
                     line_spacing=1.28, pad_lr=0.08, pad_tb=0.18, name=f"NestSibling {i}"
                 )
                 inner_w = inner_w - sib_w - 0.14
 
             bx, by, bw, bh = inner_x, inner_y, inner_w, inner_h
 
-        # Optional right-side boundary callouts with horizontal leader arrows + crisp boundary anchor dot
+        # Optional right-side boundary callouts (borderless soft gray; Rose Red strictly for risk)
         if has_callouts:
             col_x = x + diag_w + 0.42
             col_w = w - diag_w - 0.42
@@ -1400,25 +1397,25 @@ class SlideBuilder:
                 cy0 = y + ci * (c_h + c_gap)
                 is_r = bool(co.get("risk"))
                 cf = ROSE_BG if is_r else SURFACE_BAND
-                cb = ROSE_BORDER if is_r else BORDER_SUBTLE
+                cb = ROSE_BORDER if is_r else None
                 ct = ROSE_ALERT if is_r else INK_PRIMARY
                 paras = [{"text": co["title"], "size": 9.8, "color": ct, "bold": True, "line_spacing": 1.16, "space_after": 2.5}]
                 if co.get("desc"):
                     paras.append({"text": co["desc"], "size": 9.0, "color": INK_BODY, "bold": False, "line_spacing": 1.24})
                 self.add_text(
                     col_x, cy0, col_w, c_h, paras,
-                    valign="ctr", fill=cf, line_color=cb, line_pt=0.85, radius=self._rad(col_w, c_h, 0.11),
+                    valign="ctr", fill=cf, line_color=cb, line_pt=0.8, radius=self._rad(col_w, c_h, 0.11),
                     pad_lr=0.14, pad_tb=0.08, name=f"NestCallout {ci}"
                 )
                 lv_idx = min(co.get("level", ci), len(box_rects) - 1)
                 rx0, ry0, rw0, rh0 = box_rects[lv_idx]
                 arrow_y = cy0 + c_h / 2.0
                 ax0 = rx0 + rw0
-                acol = ROSE_ALERT if is_r else INK_MUTED
+                acol = ROSE_ALERT if is_r else INK_SUBTLE
                 self.add_oval(ax0 - 0.04, arrow_y - 0.04, 0.08, 0.08, fill=acol, name=f"NestAnchor {ci}")
                 self.add_arrow(
                     ax0 + 0.04, arrow_y, col_x - 0.04, arrow_y,
-                    color=acol, pt=1.0, dash="dash" if not is_r else None,
+                    color=acol, pt=0.95, dash="dash" if not is_r else None,
                     end_arrow=True, name=f"NestLeader {ci}"
                 )
         return h
@@ -1429,17 +1426,12 @@ class SlideBuilder:
     ):
         """
         多通道链路图 (Multi-Channel Link Diagram with Risk Markers):
-        - Left & right structured endpoint cards connected by parallel horizontal vector channels
+        - Borderless Google Editorial soft-gray endpoint cards connected by parallel horizontal vector channels
         - Supports bidirectional / unidirectional arrows, dashed control channels, specs
         - Rose Red alert dot + callout badge strictly on channels with `risk` annotations
-        left_node / right_node: {"title": str, "sub"?: str, "items"?: [str]}
-        channels: list of dicts:
-          {"label": str, "spec"?: str, "direction"?: "both"|"right"|"left",
-           "style"?: "primary"|"muted"|"dashed"|"rose",
-           "risk"?: {"pos": 0.55, "tag": "风险点", "detail": str}}
         """
         def _draw_endpoint(ex, ey, ew, eh, node, tag):
-            self.add_rect(ex, ey, ew, eh, fill=SURFACE_BAND, line_color=BORDER_MID, line_pt=0.95, radius=self._rad(ew, eh, 0.14), name=f"ChanEnd {tag}")
+            self.add_rect(ex, ey, ew, eh, fill=SURFACE_BAND, radius=self._rad(ew, eh, 0.14), name=f"ChanEnd {tag}")
             self.add_text(ex + 0.14, ey + 0.16, ew - 0.28, 0.26, node["title"], size=10.8, color=INK_PRIMARY, bold=True, align="ctr", pad_lr=0, pad_tb=0, name=f"ChanEndT {tag}")
             cur_ey = ey + 0.44
             if node.get("sub"):
@@ -1457,7 +1449,7 @@ class SlideBuilder:
                     self.add_text(
                         ex + 0.16, start_iy + ii * (ih + igap), ew - 0.32, ih, it,
                         size=9.0, color=INK_BODY, bold=False, align="ctr", valign="ctr",
-                        fill=WHITE, line_color=BORDER_SUBTLE, line_pt=0.75, radius=9000,
+                        fill=WHITE, line_color=BORDER_SUBTLE, line_pt=0.7, radius=9000,
                         pad_lr=0.06, pad_tb=0.03, name=f"ChanItem {tag}-{ii}"
                     )
 

@@ -1,4 +1,4 @@
-# Gemini Editorial 2026 · Academic & Diagram-Enhanced PPTX Engine (v2.0)
+# Gemini Editorial 2026 · Academic & Diagram-Enhanced PPTX Engine (v2.1)
 
 基于 [Google Editorial 2026 Design Tokens](../../tokens/google-editorial-2026.md) 扩展的**学术高密度 + 原生矢量图解 PPT 引擎**。纯 Python 标准库实现，**100% 原生 OpenXML 矢量图形、连接线箭头、贝塞尔环形与可编辑表格（零外部依赖、零位图）**，跨 PowerPoint / Keynote / WPS / Google Slides 无损编辑。
 
@@ -6,12 +6,12 @@
 
 | 文件 | 说明 |
 | :--- | :--- |
-| [gemini_academic_engine.py](gemini_academic_engine.py) | 核心原生 OOXML 引擎（流式多栏均衡 + 6 类矢量图解组件 + 4 类页型骨架 + 出处徽章） |
+| [gemini_academic_engine.py](gemini_academic_engine.py) | 核心原生 OOXML 引擎（流式多栏均衡 + 6 类矢量图解组件 + 4 类页型骨架 + 出处徽章 + 空气感表面） |
 | [Gemini_Diagram_Archetypes_Showcase.pptx](Gemini_Diagram_Archetypes_Showcase.pptx) | **9 页全页型与全图解组件样张**（覆盖 4 类页型 × 6 类图解组件，0 构建告警 / 0 溢出告警） |
 | [build_archetype_showcase.py](build_archetype_showcase.py) | 9 页图解版式样张生成脚本 |
 | [PAI_20_Academic_Gemini_Editorial.pptx](PAI_20_Academic_Gemini_Editorial.pptx) | 20 页阿里云 PAI 容错高密度实战样张（单页 900–1,434 字，0 构建告警 / 0 溢出告警） |
 | [build_pai_20_demo.py](build_pai_20_demo.py) | 20 页高密度样张生成脚本 |
-| [PROMPT_GUIDE.md](PROMPT_GUIDE.md) | **AI Prompt 与创作规范**（可直接粘贴给 Agent / LLM 生成新 deck，含选型规则、代码骨架、自检清单） |
+| [PROMPT_GUIDE.md](PROMPT_GUIDE.md) | **AI Prompt 与创作规范**（可直接粘贴给 Agent / LLM 生成新 deck，含选型规则、Google Slides 实机 QA 闭环、自检清单） |
 
 ---
 
@@ -21,10 +21,10 @@
 
 | 页型 | 适用场景 | 核心特征与推荐骨架 | 样张参考 |
 | :--- | :--- | :--- | :--- |
-| **1. 封面变体（带拓扑示意）** | 技术报告 / 架构评审 / 峰会开篇 | 极浅冰蓝渐白底 + 墨色主标题（仅关键词用品牌渐变）+ 右侧原生 `topology_grid` 集群拓扑示意 + 出处分级胶囊 | `Showcase S01` |
+| **1. 封面变体（带漂浮拓扑示意）** | 技术报告 / 架构评审 / 峰会开篇 | 极浅冰蓝渐白底 + 墨色主标题（仅关键词用品牌渐变）+ 右侧漂浮白卡 `topology_grid(..., floating=True)` + 出处分级胶囊 | `Showcase S01` |
 | **2. 图解页型（架构/流程/构成/链路/层级）** | 讲清系统分层、闭环耗时、故障占比、爆炸半径、链路风险 | `add_academic_chrome` + 左侧/主体大面积矢量图解（占 60%–70%）+ 右侧/底部精炼结论（`FlowColumn` + `balance_columns`） | `Showcase S02–S06` |
 | **3. 学术高密度页型** | 参数对照矩阵、接口规格、状态机详表、论文卡片、文献核对 | `add_academic_chrome` + `add_academic_table` + `FlowColumn` + 原生透明细线 `kv_rows` + `balance_columns` + `center_content_vertically` | `Showcase S07` / `PAI 20 页` |
-| **4. 对外布道版式（低密度大字 + 图解主角）** | 发布会 Keynote、客户宣讲、管理层汇报、章节核心结论页 | `add_evangelism_chrome`（极简无顶线白底）+ 左侧超大渐变关键数字（52–58pt）与一句话墨色金句（≤120 字）+ 右侧 55% 主角图解 | `Showcase S08–S09` |
+| **4. 对外布道版式（低密度大字 + 图解主角）** | 发布会 Keynote、客户宣讲、管理层汇报、章节核心结论页 | `add_evangelism_chrome`（极简无顶线白底）+ 左侧超大渐变关键数字（48–58pt）与一句话墨色金句（≤120 字）+ 右侧 55% 主角图解 | `Showcase S08–S09` |
 
 ---
 
@@ -34,9 +34,9 @@
 
 | 方法 | 中文名 | 典型场景 | 关键参数 |
 | :--- | :--- | :--- | :--- |
-| `s.topology_grid(x, y, w, h, ...)` | **集群拓扑网格** | 万卡集群视图、故障点高亮、备机隔离与热替换 | `rows`, `cols`, `fault_nodes=[{"pos":(r,c),"label":...}]`, `isolated_nodes`, `highlight_nodes`, `row_labels`, `show_links`, `legend` |
+| `s.topology_grid(x, y, w, h, ...)` | **集群拓扑网格** | 万卡集群视图、故障点高亮、备机隔离与热替换 | `rows`, `cols`, `fault_nodes=[{"pos":(r,c),"label":...}]`, `isolated_nodes`, `highlight_nodes`, `row_labels`, `show_links`, `legend`, `floating=True` |
 | `s.layer_diagram(x, y, w, h, layers, flows=...)` | **分层架构图** | 软硬件分层、控制面/数据面解耦、跨层流向 | `layers=[{"name","sub","modules":[...]}]`, `flows=[{"between":(i,j),"x_frac","direction":"both"\|"down"\|"up","label","style":"solid"\|"dashed"\|"rose"}]` |
-| `s.flow_chain_v(x, y, w, h, steps, loop_back=...)` | **纵向流程链** | 检测→隔离→恢复→验证闭环、耗时瓶颈与回退路径 | `steps=[{"num","title","desc","metric","metric_sub","transition","tone"}]`, `loop_back=(from_idx, to_idx, label)` |
+| `s.flow_chain_v(x, y, w, h, steps, loop_back=...)` | **纵向流程链** | 检测→隔离→恢复→验证闭环、耗时瓶颈与回退路径 | `steps=[{"num","title","desc","metric","metric_sub","transition","tone":"normal"\|"focus"\|"rose"}]`, `loop_back=(from_idx, to_idx, label)` |
 | `s.donut(x, y, w, h, segments, ...)` | **环形构成图** | 故障根因构成、停机耗时占比、资源分布（≤5 项） | `segments=[{"label","value","val_text","sub","risk":bool}]`, `center_value`, `center_label`, `center_gradient=True`, `legend_pos="right"\|"bottom"` |
 | `s.nested_hierarchy(x, y, w, h, levels, callouts=...)` | **嵌套层级图** | 集群→节点→芯片包含关系、爆炸半径与隔离域 | `levels=[{"title","sub","badge","sibling_label","leaf_grid":{...}}]`, `callouts=[{"level","title","desc","risk":bool}]` |
 | `s.channel_diagram(x, y, w, h, left_node=..., right_node=..., channels=...)` | **多通道链路图** | 训练网/NVLink/控制面/存储并行通道与链路风险点 | `left_node`, `right_node`, `channels=[{"label","spec","direction","style","risk":{"pos","tag","detail"}}]` |
@@ -65,7 +65,7 @@ s.layer_diagram(
             {"title": "无感恢复", "sub": "未产品化缺口", "tone": "rose"},
         ]},
         {"name": "作业编排层", "sub": "Control", "tone": "surface", "modules": [
-            {"title": "JobMaster", "sub": "状态机与重调度", "tone": "ink"},
+            {"title": "JobMaster", "sub": "状态机与重调度", "tone": "focus"},
             {"title": "节点隔离", "sub": "备机热替换"},
         ]},
     ],
@@ -83,31 +83,34 @@ s.center_content_vertically()
 ```
 
 ### 配套通用排版与微件 API
-- **跨端抗字体偏移**：`FlowColumn.kv_rows(...)`（原生透明细线 `<a:tbl>`，`anchor="ctr"`）与 `add_callout(...)`（单形状垂直居中）。
+- **跨端抗字体偏移**：`FlowColumn.kv_rows(...)`（原生透明细线 `<a:tbl>`，`anchor="ctr"`）与 `add_callout(...)`（无边框柔灰/淡冰蓝单形状垂直居中）。
 - **多栏自动齐底与光学居中**：`SlideBuilder.balance_columns(...)` / `FlowColumn.balance_to(...)` 与 `SlideBuilder.center_content_vertically(...)`。
 - **低密度布道页骨架**：`SlideBuilder.add_evangelism_chrome(kicker, citation, page_num, total, deck_short)`。
 - **矢量箭头与出处徽章**：`SlideBuilder.add_arrow(...)`、`SlideBuilder.add_provenance_tag(x, y, tier, detail=...)`。
 
 ---
 
-## 三、配色纪律（严格执行，零妥协）
+## 三、配色纪律（Google Editorial 2026 空气编辑风，零妥协）
 
-为避免“AI 生成味”和视觉噪音，全套模板强制执行以下克制编辑风色板：
+为避免“AI 生成味”和冷硬线框噪音，全套模板强制执行以下克制编辑风色板：
 
 | 视觉角色 | Token / Hex | 允许使用范围 |
 | :--- | :--- | :--- |
-| **墨色标题** | `INK_PRIMARY` `#1F242A` | 主标题、表头、图解一级节点名、关键模块反白底 |
+| **墨色标题** | `INK_PRIMARY` `#1F242A` | 主标题、表头、图解一级节点名 |
 | **深灰正文** | `INK_BODY` `#2B333C` | 正文段落、表格数据单元格、图解说明 |
 | **浅灰次要** | `INK_MUTED` `#54606E` / `INK_SUBTLE` `#7A8694` | Kicker、副说明、坐标/规格标签、页脚出处、次要箭头 |
-| **中性表面与细线** | `SURFACE_BAND` `#F6F7F9` / `BORDER_SUBTLE` `#D8DEE6` | 分层带状容器、端点卡片、单色阶环形切片（`DONUT_MONOCHROME`） |
+| **空气柔灰与极轻细线** | `SURFACE_BAND` `#F8F9FA` / `BORDER_SUBTLE` `#E2E8F0` | 无边框带状容器、辅助卡、底注卡、极细分割线 |
+| **淡冰蓝聚焦态** | `ICE_FOCUS` `#EDF3FA` / `ICE_FOCUS_BORDER` `#CBD9EC` | 核心模块（`tone="focus"`）、正向突破步骤、P0 焦点卡（替代生硬纯黑实心块） |
+| **温润炭灰数据阶** | `DONUT_MONOCHROME` `["334155", "5B6B7F", "8A99AC", "BDC7D4", "E2E8F0"]` | 环形图常规切片、排名条形图冷阶 |
 | **品牌渐变** | `TEXT_GRAD_BRAND` `#174EA6 → #1A73E8 → #5B6DF8` | **仅限两处**：① 封面核心关键词；② 关键主角数字（如布道页大数字、环形中心总量） |
-| **玫瑰红** | `ROSE_ALERT` `#C8374D` / `ROSE_BG` `#FDF1F3` / `ROSE_BORDER` `#E8A4AF` | **仅限故障、风险点、主瓶颈、能力空白与失控回退路径** |
+| **玫瑰红** | `ROSE_ALERT` `#C8374D` / `ROSE_BG` `#FDF1F3` / `ROSE_BORDER` `#E8A4AF` | **仅限故障、风险点、主瓶颈、能力空白与失控回退路径**（严禁用于正向指标） |
 
 ### 明确禁止项（Hard Bans）
-1. **禁止彩色顶条**：正文页顶部默认无任何彩色横条（`add_academic_chrome(..., top_bar=False)`）。
-2. **禁止彩色竖条**：禁止在卡片、公式条或标题左侧加 3–4px 彩色装饰竖条（改用 `1px` 中性细线边框）。
-3. **禁止图标瓷砖（Icon Tiles）**：禁止堆砌彩色圆角方底 emoji / 装饰小图标，用真实矢量结构图解表达含义。
-4. **禁止饱和 AI 配色**：禁止紫粉霓虹渐变、赛博暗黑荧光、多色彩虹卡片或给无风险类别涂高饱和色。
+1. **禁止纯黑实心块与粗黑外框**：禁止在模块/卡片上使用死黑底块或 `≥1pt` 纯黑边框，改用无边框柔灰 `#F8F9FA`、淡冰蓝 `#EDF3FA` 或漂浮白卡 `floating=True`。
+2. **禁止彩色顶条**：正文页顶部默认无任何彩色横条（`add_academic_chrome(..., top_bar=False)`）。
+3. **禁止彩色竖条**：禁止在卡片、公式条或标题左侧加 3–4px 彩色装饰竖条。
+4. **禁止图标瓷砖（Icon Tiles）**：禁止堆砌彩色圆角方底 emoji / 装饰小图标，用真实矢量结构图解表达含义。
+5. **禁止饱和 AI 配色与框套框**：禁止紫粉霓虹渐变、赛博暗黑荧光、多色彩虹卡片或无意义的框内套框。
 
 ---
 
