@@ -93,14 +93,14 @@ def build_showcase():
         highlight_nodes=[(0, 0)],
         title="10K GPU 训练集群拓扑示意",
         subtitle="单节点故障隔离 · 备机热替换",
-        legend=True, framed=True,
+        legend=True, framed=True, floating=True,
     )
 
     # Clean monochrome bottom strip (no heavy card, crisp editorial hairline)
     s1.add_hline(0.72, 6.38, 11.96, color=BORDER_SUBTLE, pt=0.85)
     s1.add_text(
         0.72, 6.52, 8.2, 0.32,
-        "引擎版本 v2.0  ·  6 类原生矢量图解组件 · 零位图 · 跨 PowerPoint / Keynote / WPS 可编辑",
+        "引擎版本 v2.1  ·  6 类原生矢量图解组件 · 零位图 · 跨 PowerPoint / Keynote / Google Slides 可编辑",
         size=9.2, color=INK_SUBTLE, valign="ctr", pad_lr=0, pad_tb=0, name="Cover Meta L"
     )
     s1.add_text(
@@ -138,7 +138,7 @@ def build_showcase():
             {
                 "name": "作业编排层", "sub": "Control Plane", "tone": "surface",
                 "modules": [
-                    {"title": "AIMaster / JobMaster", "sub": "心跳监控与重启策略", "tone": "ink", "flex": 1.2},
+                    {"title": "AIMaster / JobMaster", "sub": "心跳监控与重启策略", "tone": "focus", "flex": 1.2},
                     {"title": "SanityCheck", "sub": "作业前预检（默认 6 min）", "flex": 1.0},
                     {"title": "Aegis 隔离与排空", "sub": "节点黑名单与备机替换", "flex": 1.1},
                 ]
